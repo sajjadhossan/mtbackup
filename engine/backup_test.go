@@ -48,10 +48,10 @@ func TestShouldSkipDir(t *testing.T) {
 		}
 	}
 	cfg.IncludeHidden = true
-	if shouldSkipDir(cfg, root, "/storage/emulated/0/DCIM/.thumbnails") {
+	if !shouldSkipDir(cfg, root, "/storage/emulated/0/DCIM/.thumbnails") {
 		t.Errorf("explicit exclude should still apply even when IncludeHidden is true")
 	}
-	if shouldSkipDir(cfg, root, "/storage/emulated/0/.trashed") {
+	if !shouldSkipDir(cfg, root, "/storage/emulated/0/.trashed") {
 		t.Errorf("explicit exclude should still apply even when IncludeHidden is true")
 	}
 	cfg.IncludeHidden = false

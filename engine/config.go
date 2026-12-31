@@ -218,14 +218,13 @@ func atomicWrite(path string, data []byte, perm os.FileMode) error {
 // normalizePhone cleans a phone number typed by the user and validates it.
 // Bengali digits are converted to ASCII, spaces/dashes/parentheses removed.
 func normalizePhone(raw string) (string, error) {
-	bn := []rune("০১২৩৪৫৬৭৮৯")
 	repl := strings.NewReplacer(
 		" ", "", "-", "", "(", "", ")", "", "\t", "", "\u00a0", "", "।", "", ".", "",
 	)
 	var b strings.Builder
 	for _, r := range raw {
-		if i := strings.IndexRune(string(bn), r); i >= 0 {
-			b.WriteByte(byte('0' + i))
+		if r >= '০' && r <= '৯' {
+			b.WriteByte(byte('0' + (r - '০')))
 			continue
 		}
 		b.WriteRune(r)

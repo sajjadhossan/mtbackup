@@ -115,8 +115,9 @@ func TestFormatBytes(t *testing.T) {
 }
 
 func TestMaskPhone(t *testing.T) {
-	if got := maskPhone("+8801712345678"); got != "+880•••••••78" {
-		t.Errorf("maskPhone = %q", got)
+	want := "+880" + "••••••••" + "78"
+	if got := maskPhone("+8801712345678"); got != want {
+		t.Errorf("maskPhone = %q, want %q", got, want)
 	}
 	if got := maskPhone("123"); got != "123" {
 		t.Errorf("maskPhone short = %q", got)

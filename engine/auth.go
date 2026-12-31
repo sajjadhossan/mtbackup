@@ -110,11 +110,10 @@ func codeDeliveryInfo(t tg.AuthSentCodeTypeClass) (hint string, length int) {
 
 // sanitizeCode removes separators and converts Bengali digits to ASCII.
 func sanitizeCode(raw string) string {
-	bn := []rune("০১২৩৪৫৬৭৮৯")
 	var b strings.Builder
 	for _, r := range raw {
-		if i := strings.IndexRune(string(bn), r); i >= 0 {
-			b.WriteByte(byte('0' + i))
+		if r >= '০' && r <= '৯' {
+			b.WriteByte(byte('0' + (r - '০')))
 			continue
 		}
 		if r >= '0' && r <= '9' {
