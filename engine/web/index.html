@@ -1,0 +1,971 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1220">
+<meta name="color-scheme" content="dark">
+<title>MTBackup — Telegram Cloud Backup</title>
+<style>
+  :root {
+    --bg: #070d1a;
+    --card: rgba(17, 27, 48, 0.82);
+    --card-2: rgba(23, 36, 62, 0.72);
+    --line: rgba(148, 163, 184, 0.16);
+    --text: #e8eefc;
+    --muted: #93a4c3;
+    --accent: #38bdf8;
+    --accent-2: #818cf8;
+    --green: #34d399;
+    --amber: #fbbf24;
+    --red: #f87171;
+    --radius: 18px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Noto Sans Bengali", "Hind Siliguri", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 15px;
+    line-height: 1.55;
+    overflow-x: hidden;
+  }
+  body::before {
+    content: "";
+    position: fixed; inset: 0; z-index: -2;
+    background:
+      radial-gradient(60% 45% at 12% -5%, rgba(56, 189, 248, 0.22), transparent 70%),
+      radial-gradient(55% 45% at 95% 8%, rgba(129, 140, 248, 0.20), transparent 70%),
+      radial-gradient(45% 40% at 50% 105%, rgba(52, 211, 153, 0.10), transparent 70%),
+      linear-gradient(180deg, #081020 0%, #060b16 100%);
+  }
+  body::after {
+    content: "";
+    position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    background-image: radial-gradient(rgba(148, 163, 184, 0.10) 1px, transparent 1px);
+    background-size: 26px 26px;
+    mask-image: linear-gradient(180deg, rgba(0,0,0,0.65), transparent 75%);
+    -webkit-mask-image: linear-gradient(180deg, rgba(0,0,0,0.65), transparent 75%);
+  }
+  .hidden { display: none !important; }
+  main {
+    width: 100%;
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 22px 18px 42px;
+    padding-bottom: calc(42px + env(safe-area-inset-bottom));
+  }
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; margin-bottom: 18px;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .logo {
+    width: 46px; height: 46px; flex: 0 0 46px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #0ea5e9 0%, #6366f1 100%);
+    display: grid; place-items: center;
+    box-shadow: 0 8px 24px rgba(56, 189, 248, 0.35), inset 0 1px 0 rgba(255,255,255,0.25);
+  }
+  .logo svg { width: 26px; height: 26px; }
+  .brand h1 { margin: 0; font-size: 21px; letter-spacing: 0.2px; font-weight: 800; }
+  .brand .tag { margin: 0; color: var(--muted); font-size: 12px; letter-spacing: 0.2px; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 5px 11px; border-radius: 999px;
+    background: rgba(56, 189, 248, 0.12);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    color: #7dd3fc; font-size: 12px; font-weight: 700; white-space: nowrap;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 18px;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 18px 40px rgba(2, 6, 23, 0.35);
+  }
+  .muted { color: var(--muted); }
+  .small { font-size: 12px; }
+  .label { color: var(--muted); font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.7px; font-weight: 700; }
+
+  /* Login */
+  .login { max-width: 560px; margin: 18px auto 0; padding: 24px; }
+  .login-head h2 { margin: 10px 0 6px; font-size: 22px; font-weight: 800; }
+  .login-head p { margin: 0 0 16px; color: var(--muted); font-size: 14px; }
+  .step-pill {
+    display: inline-block; padding: 3px 10px; border-radius: 999px;
+    background: rgba(129, 140, 248, 0.15); border: 1px solid rgba(129, 140, 248, 0.35);
+    color: #c7d2fe; font-size: 11.5px; font-weight: 700;
+  }
+  .form { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
+  .form label { font-size: 12.5px; color: var(--muted); font-weight: 600; }
+  .hint {
+    margin: 0 0 2px; padding: 10px 12px; border-radius: 12px;
+    background: rgba(52, 211, 153, 0.10); border: 1px solid rgba(52, 211, 153, 0.25);
+    color: #a7f3d0; font-size: 13px;
+  }
+  input[type="text"], input[type="tel"], input[type="password"], input[type="number"], select {
+    width: 100%;
+    background: rgba(8, 15, 30, 0.85);
+    color: var(--text);
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    border-radius: 12px;
+    padding: 12px 13px;
+    font-size: 15px;
+    font-family: inherit;
+    outline: none;
+    transition: border-color .15s, box-shadow .15s;
+    min-width: 0;
+  }
+  input:focus, select:focus {
+    border-color: rgba(56, 189, 248, 0.75);
+    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.16);
+  }
+  input::placeholder { color: #5f7192; }
+  #codeInput { letter-spacing: 8px; font-size: 24px; text-align: center; font-weight: 800; padding: 12px 8px; }
+  select { appearance: none; -webkit-appearance: none; background-image: linear-gradient(45deg, transparent 50%, #93a4c3 50%), linear-gradient(135deg, #93a4c3 50%, transparent 50%); background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50%; background-size: 5px 5px, 5px 5px; background-repeat: no-repeat; padding-right: 34px; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    border: 1px solid transparent; border-radius: 12px;
+    padding: 11px 16px; font-size: 14px; font-weight: 700; font-family: inherit;
+    cursor: pointer; color: var(--text); text-decoration: none;
+    transition: transform .08s, opacity .15s, background .15s, border-color .15s;
+    white-space: nowrap;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+  .btn.primary {
+    background: linear-gradient(135deg, #0ea5e9 0%, #6366f1 100%);
+    box-shadow: 0 10px 24px rgba(56, 189, 248, 0.28);
+    color: #fff;
+  }
+  .btn.subtle { background: rgba(56, 189, 248, 0.10); border-color: rgba(56, 189, 248, 0.30); color: #bae6fd; }
+  .btn.ghost { background: transparent; border-color: rgba(148, 163, 184, 0.28); color: #cbd5e1; }
+  .btn.ghost:hover { background: rgba(248, 113, 113, 0.10); border-color: rgba(248, 113, 113, 0.4); color: #fecaca; }
+  .link {
+    background: none; border: none; padding: 4px 2px; color: #7dd3fc;
+    font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .form-links { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  details.advanced {
+    margin-top: 18px; border-top: 1px dashed rgba(148, 163, 184, 0.25); padding-top: 14px;
+  }
+  details.advanced summary { cursor: pointer; color: #a5b4fc; font-size: 13px; font-weight: 700; }
+  details.advanced p { font-size: 12.5px; margin: 8px 0; }
+  .row { display: flex; gap: 8px; margin-bottom: 8px; }
+  .row input { flex: 1; }
+  .connecting {
+    margin-top: 14px; font-size: 12.5px; color: var(--amber);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .spinner {
+    width: 13px; height: 13px; border-radius: 50%;
+    border: 2px solid rgba(251, 191, 36, 0.3); border-top-color: var(--amber);
+    animation: spin 0.8s linear infinite; display: inline-block; flex: 0 0 13px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Dashboard */
+  .hero { margin-bottom: 14px; }
+  .hero-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+  .user-chip { display: flex; align-items: center; gap: 11px; min-width: 0; }
+  .avatar {
+    width: 42px; height: 42px; border-radius: 50%; flex: 0 0 42px;
+    background: linear-gradient(135deg, #22d3ee, #6366f1);
+    display: grid; place-items: center; font-weight: 800; font-size: 17px; color: #fff;
+  }
+  .user-name { font-weight: 800; font-size: 16px; line-height: 1.25; }
+  .user-sub { color: var(--muted); font-size: 12.5px; }
+  .phase-pill {
+    display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 999px;
+    background: rgba(52, 211, 153, 0.10); border: 1px solid rgba(52, 211, 153, 0.3);
+    color: #a7f3d0; font-size: 12.5px; font-weight: 700;
+  }
+  .phase-pill .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 4px rgba(52, 211, 153, 0.16); }
+  .phase-pill.busy { background: rgba(56, 189, 248, 0.12); border-color: rgba(56, 189, 248, 0.35); color: #bae6fd; }
+  .phase-pill.busy .dot { background: var(--accent); box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.18); animation: pulse 1.2s ease-in-out infinite; }
+  .phase-pill.warn { background: rgba(251, 191, 36, 0.10); border-color: rgba(251, 191, 36, 0.35); color: #fde68a; }
+  .phase-pill.warn .dot { background: var(--amber); box-shadow: 0 0 0 4px rgba(251, 191, 36, 0.16); }
+  @keyframes pulse { 50% { opacity: 0.45; } }
+  .vault-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+  .vault-name { font-size: 21px; font-weight: 800; line-height: 1.25; word-break: break-word; }
+  .vault-device { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+  .hero-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  .progress-card { margin-bottom: 14px; padding: 15px 18px; }
+  .progress-head { display: flex; justify-content: space-between; gap: 10px; font-weight: 700; font-size: 14px; margin-bottom: 9px; }
+  .progress-bar { height: 9px; border-radius: 999px; background: rgba(148, 163, 184, 0.16); overflow: hidden; }
+  .progress-fill {
+    height: 100%; width: 0%; border-radius: 999px;
+    background: linear-gradient(90deg, #22d3ee, #6366f1);
+    transition: width .4s ease;
+  }
+  .progress-bar.indeterminate .progress-fill { width: 38% !important; animation: indet 1.25s ease-in-out infinite; }
+  @keyframes indet { 0% { transform: translateX(-110%); } 100% { transform: translateX(280%); } }
+  .progress-file { font-size: 13px; margin-top: 9px; word-break: break-all; color: #dbeafe; }
+  .progress-meta { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+
+  .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+  .stat { display: flex; align-items: center; gap: 11px; padding: 15px 14px; min-width: 0; }
+  .stat-icon { width: 38px; height: 38px; flex: 0 0 38px; border-radius: 12px; background: rgba(56, 189, 248, 0.10); border: 1px solid rgba(56, 189, 248, 0.18); display: grid; place-items: center; font-size: 18px; }
+  .stat-num { font-weight: 800; font-size: 17px; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .stat-label { color: var(--muted); font-size: 11.5px; }
+
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; align-items: start; }
+  .card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+  .card-head h3 { margin: 0; font-size: 15.5px; font-weight: 800; }
+  .folder-list { display: flex; flex-direction: column; gap: 7px; margin-bottom: 11px; max-height: 250px; overflow-y: auto; }
+  .folder-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: var(--card-2); border: 1px solid var(--line); border-radius: 11px;
+    padding: 8px 8px 8px 12px;
+  }
+  .folder-path { font-size: 12.5px; word-break: break-all; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .icon-btn {
+    background: rgba(248, 113, 113, 0.10); border: 1px solid rgba(248, 113, 113, 0.25); color: #fca5a5;
+    width: 28px; height: 28px; flex: 0 0 28px; border-radius: 8px; cursor: pointer; font-size: 13px; line-height: 1;
+  }
+  .add-folder { display: flex; gap: 8px; margin-bottom: 8px; }
+  .add-folder input { flex: 1; font-size: 13.5px; }
+  .set-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px dashed rgba(148, 163, 184, 0.14); }
+  .set-row:last-of-type { border-bottom: none; }
+  .set-title { font-size: 13.5px; font-weight: 700; }
+  .set-row input[type="number"] { width: 78px; padding: 8px 9px; text-align: center; }
+  .set-row input[type="text"] { width: 150px; padding: 8px 10px; font-size: 13.5px; }
+  .set-row select { width: 165px; padding: 8px 30px 8px 10px; font-size: 13px; }
+  .inline { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+  .switch { position: relative; display: inline-block; width: 44px; height: 25px; flex: 0 0 44px; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .switch span { position: absolute; cursor: pointer; inset: 0; border-radius: 999px; background: rgba(148, 163, 184, 0.28); transition: background .2s; }
+  .switch span::before { content: ""; position: absolute; width: 19px; height: 19px; left: 3px; top: 3px; border-radius: 50%; background: #fff; transition: transform .2s; box-shadow: 0 2px 6px rgba(0,0,0,0.35); }
+  .switch input:checked + span { background: linear-gradient(135deg, #0ea5e9, #6366f1); }
+  .switch input:checked + span::before { transform: translateX(19px); }
+  .save-row { margin-top: 12px; display: flex; justify-content: flex-end; }
+
+  .logs-card { padding: 16px 18px; }
+  .log-box {
+    background: rgba(4, 9, 20, 0.85); border: 1px solid var(--line); border-radius: 12px;
+    padding: 11px 12px; max-height: 230px; overflow-y: auto;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px; line-height: 1.65; color: #b7c6df; white-space: pre-wrap; word-break: break-word;
+  }
+  .log-line.err { color: #fca5a5; }
+  .log-line.ok { color: #86efac; }
+  footer { text-align: center; color: #6b7d9c; font-size: 12px; margin-top: 22px; line-height: 1.8; }
+  footer a { color: #7dd3fc; text-decoration: none; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 26px; transform: translate(-50%, 20px);
+    max-width: min(92vw, 520px);
+    background: #0f1d36; border: 1px solid rgba(56, 189, 248, 0.4); color: #e0f2fe;
+    padding: 11px 16px; border-radius: 13px; font-size: 13.5px; font-weight: 600;
+    box-shadow: 0 16px 40px rgba(0,0,0,0.5); opacity: 0; pointer-events: none;
+    transition: opacity .2s, transform .2s; z-index: 50; text-align: center;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .toast.error { border-color: rgba(248, 113, 113, 0.55); background: #2a1520; color: #fecaca; }
+
+  @media (max-width: 760px) {
+    main { padding: 16px 12px 36px; }
+    .grid2 { grid-template-columns: 1fr; }
+    .stats { grid-template-columns: 1fr 1fr; gap: 10px; }
+    .card { padding: 15px; border-radius: 16px; }
+    .hero-actions { width: 100%; }
+    .hero-actions .btn { flex: 1; }
+    .brand h1 { font-size: 19px; }
+    .vault-name { font-size: 19px; }
+    .set-row input[type="text"] { width: 132px; }
+    .set-row select { width: 140px; }
+    .login { padding: 19px; }
+    .row { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M7 18h10.2a4.3 4.3 0 0 0 .9-8.5A6.2 6.2 0 0 0 6 8.4 4.8 4.8 0 0 0 7 18Z"/>
+          <path d="M12 16.5v-5.2"/><path d="m9.8 13.3 2.2-2.2 2.2 2.2"/>
+        </svg>
+      </div>
+      <div>
+        <h1>MTBackup</h1>
+        <p class="tag">MTProto • Telegram Cloud Backup</p>
+      </div>
+    </div>
+    <span class="badge" id="versionBadge">v{{VERSION}}</span>
+  </header>
+
+  <!-- ================= LOGIN ================= -->
+  <section id="loginView" class="card login hidden">
+    <div class="login-head">
+      <span class="step-pill" id="stepPill">ধাপ ১/২</span>
+      <h2 id="loginTitle">Telegram-এ লগইন করুন</h2>
+      <p id="loginSub">আপনার ফোন নাম্বার দিন — Telegram অ্যাপে বা SMS-এ একটি কোড যাবে। কোড দিয়ে লগইন করলেই স্বয়ংক্রিয় ব্যাকআপ চালু হয়ে যাবে।</p>
+    </div>
+
+    <form id="phoneForm" class="form hidden" autocomplete="off">
+      <label for="phoneInput">ফোন নাম্বার (দেশের কোডসহ)</label>
+      <input id="phoneInput" type="tel" inputmode="tel" placeholder="+8801712345678" autocomplete="tel">
+      <button class="btn primary" type="submit" id="phoneBtn">কোড পাঠান</button>
+    </form>
+
+    <form id="codeForm" class="form hidden" autocomplete="off">
+      <p class="hint" id="codeHint">Telegram কোড পাঠিয়েছে</p>
+      <label for="codeInput">লগইন কোড</label>
+      <input id="codeInput" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="•••••" maxlength="8">
+      <button class="btn primary" type="submit" id="codeBtn">লগইন করুন</button>
+      <div class="form-links">
+        <button type="button" class="link" id="resendBtn">কোড আবার পাঠান</button>
+        <button type="button" class="link" id="changePhoneBtn">নাম্বার পরিবর্তন করুন</button>
+      </div>
+    </form>
+
+    <form id="passwordForm" class="form hidden" autocomplete="off">
+      <p class="hint">আপনার অ্যাকাউন্টে দুই-ধাপ যাচাই (2FA) চালু আছে। পাসওয়ার্ড দিলেই লগইন সম্পন্ন হবে।</p>
+      <label for="passwordInput">2FA পাসওয়ার্ড</label>
+      <input id="passwordInput" type="password" autocomplete="current-password" placeholder="পাসওয়ার্ড">
+      <button class="btn primary" type="submit" id="passwordBtn">লগইন সম্পন্ন করুন</button>
+      <div class="form-links">
+        <button type="button" class="link" id="restartBtn">শুরু থেকে শুরু করুন</button>
+      </div>
+    </form>
+
+    <details class="advanced">
+      <summary>উন্নত: নিজের API ID / API Hash (ঐচ্ছিক)</summary>
+      <p class="muted">ডিফল্টভাবে Telegram Desktop-এর পাবলিক API ব্যবহার হয়, তাই শুধু নাম্বার ও কোড দিলেই চলে। চাইলে my.telegram.org থেকে নিজের API ID ও API Hash দিতে পারেন।</p>
+      <div class="row">
+        <input id="apiIdInput" type="number" inputmode="numeric" placeholder="API ID">
+        <input id="apiHashInput" type="text" placeholder="API Hash" autocomplete="off">
+      </div>
+      <button class="btn subtle" id="saveApiBtn" type="button">API সেটিংস সংরক্ষণ করুন</button>
+    </details>
+
+    <div class="connecting" id="connectingNote"><span class="spinner"></span><span id="connectingText">Telegram সার্ভারের সাথে সংযোগ হচ্ছে…</span></div>
+  </section>
+
+  <!-- ================= DASHBOARD ================= -->
+  <section id="dashView" class="hidden">
+    <div class="card hero">
+      <div class="hero-top">
+        <div class="user-chip">
+          <div class="avatar" id="avatar">M</div>
+          <div>
+            <div class="user-name" id="userName">—</div>
+            <div class="user-sub" id="userSub">—</div>
+          </div>
+        </div>
+        <div class="phase-pill" id="phasePill"><span class="dot"></span><span id="phaseText">সক্রিয়</span></div>
+      </div>
+      <div class="vault-row">
+        <div class="vault-info">
+          <div class="label">টেলিগ্রাম ক্লাউড ভল্ট</div>
+          <div class="vault-name" id="vaultName">—</div>
+          <div class="vault-device" id="vaultDevice">—</div>
+        </div>
+        <div class="hero-actions">
+          <a id="vaultLink" class="btn subtle hidden" target="_blank" rel="noopener">Telegram-এ খুলুন ↗</a>
+          <button id="backupNowBtn" class="btn primary">এখনই ব্যাকআপ করুন</button>
+          <button id="logoutBtn" class="btn ghost" title="লগআউট">লগআউট</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card progress-card hidden" id="progressCard">
+      <div class="progress-head">
+        <span id="progressTitle">ব্যাকআপ চলছে…</span>
+        <span id="progressPct"></span>
+      </div>
+      <div class="progress-bar" id="progressBar"><div class="progress-fill" id="progressFill"></div></div>
+      <div class="progress-file" id="progressFile"></div>
+      <div class="progress-meta" id="progressMeta"></div>
+    </div>
+
+    <div class="stats">
+      <div class="card stat"><div class="stat-icon">📦</div><div><div class="stat-num" id="statFiles">0</div><div class="stat-label">ব্যাকআপ করা ফাইল</div></div></div>
+      <div class="card stat"><div class="stat-icon">💾</div><div><div class="stat-num" id="statBytes">0 B</div><div class="stat-label">মোট ব্যাকআপ সাইজ</div></div></div>
+      <div class="card stat"><div class="stat-icon">⚡</div><div><div class="stat-num" id="statCycle">0</div><div class="stat-label">শেষ রাউন্ডে আপলোড</div></div></div>
+      <div class="card stat"><div class="stat-icon">🕒</div><div><div class="stat-num" id="statLast">কখনো না</div><div class="stat-label">শেষ ব্যাকআপ</div></div></div>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <div class="card-head"><h3>📁 ব্যাকআপ ফোল্ডার</h3><span class="muted small" id="foldersCount"></span></div>
+        <div id="foldersList" class="folder-list"></div>
+        <div class="add-folder">
+          <input id="newFolderInput" type="text" placeholder="/storage/emulated/0/Documents" autocomplete="off">
+          <button id="addFolderBtn" class="btn subtle" type="button">যোগ করুন</button>
+        </div>
+        <p class="muted small" style="margin:0">ফোন বা কম্পিউটারের যেকোনো ফোল্ডারের পূর্ণ পথ যোগ করা যায়। প্রতিটি ফোল্ডার Telegram-এ আলাদা নামে সংরক্ষিত হয়।</p>
+      </div>
+
+      <div class="card" id="settingsCard">
+        <div class="card-head"><h3>⚙️ সেটিংস</h3></div>
+        <div class="set-row">
+          <div><div class="set-title">স্বয়ংক্রিয় ব্যাকআপ</div><div class="muted small">নতুন ও পরিবর্তিত ফাইল নিজে নিজে আপলোড হবে</div></div>
+          <label class="switch"><input type="checkbox" id="setAuto"><span></span></label>
+        </div>
+        <div class="set-row">
+          <div><div class="set-title">ব্যাকআপ ইন্টারভাল</div><div class="muted small">প্রতি কত মিনিট পর পর স্ক্যান হবে</div></div>
+          <div class="inline"><input id="setInterval" type="number" min="1" max="1440" step="1"><span class="muted small">মিনিট</span></div>
+        </div>
+        <div class="set-row">
+          <div><div class="set-title">শুধু Wi-Fi-তে</div><div class="muted small">মোবাইল ডাটা বাঁচাতে শুধু Wi-Fi-তে অটো ব্যাকআপ</div></div>
+          <label class="switch"><input type="checkbox" id="setWifi"><span></span></label>
+        </div>
+        <div class="set-row">
+          <div><div class="set-title">লুকানো ফাইলও ব্যাকআপ</div><div class="muted small">. দিয়ে শুরু হওয়া ফাইল ও ফোল্ডার</div></div>
+          <label class="switch"><input type="checkbox" id="setHidden"><span></span></label>
+        </div>
+        <div class="set-row">
+          <div><div class="set-title">ম্যানিফেস্ট ফাইল</div><div class="muted small">ফাইল তালিকার JSON Telegram-এ সংরক্ষণ হবে</div></div>
+          <label class="switch"><input type="checkbox" id="setManifest"><span></span></label>
+        </div>
+        <div class="set-row">
+          <div><div class="set-title">ভল্টের ধরন</div><div class="muted small">প্রাইভেট চ্যানেল (ফোল্ডার) অথবা Saved Messages</div></div>
+          <select id="setVault"><option value="channel">প্রাইভেট চ্যানেল</option><option value="saved">Saved Messages</option></select>
+        </div>
+        <div class="set-row">
+          <div><div class="set-title">সর্বোচ্চ ফাইল সাইজ</div><div class="muted small">Telegram সীমা: ২ GB (ফ্রি) / ৪ GB (Premium)</div></div>
+          <div class="inline"><input id="setMax" type="number" min="1" max="4000" step="1"><span class="muted small">MB</span></div>
+        </div>
+        <div class="set-row">
+          <div><div class="set-title">ডিভাইসের নাম</div><div class="muted small">ব্যাকআপ ক্যাপশনে দেখানো হবে</div></div>
+          <input id="setDevice" type="text" maxlength="40" autocomplete="off">
+        </div>
+        <div class="save-row"><button id="saveSettingsBtn" class="btn primary" type="button">সেটিংস সংরক্ষণ করুন</button></div>
+      </div>
+    </div>
+
+    <div class="card logs-card">
+      <div class="card-head"><h3>📜 অ্যাক্টিভিটি লগ</h3><button class="link" id="refreshLogsBtn" type="button">রিফ্রেশ</button></div>
+      <div id="logBox" class="log-box"></div>
+    </div>
+  </section>
+
+  <footer>
+    <div>MTBackup <span id="footVersion">v{{VERSION}}</span> • MTProto Engine (gotd) • Telegram Cloud Storage</div>
+    <div><a href="https://github.com/sajjadhossan/mtbackup" target="_blank" rel="noopener">github.com/sajjadhossan/mtbackup</a></div>
+  </footer>
+</main>
+<div id="toast" class="toast"></div>
+
+<script>
+(function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const TOKEN = new URLSearchParams(location.search).get('token') || '';
+
+  let S = null;
+  let forcePhone = false;
+  let settingsDirty = false;
+  let apiDirty = false;
+  let lastFoldersKey = '';
+  let lastLogsKey = '';
+  let logsInitialized = false;
+  let timer = null;
+
+  function toast(msg, isError) {
+    const t = $('toast');
+    t.textContent = msg;
+    t.classList.toggle('error', !!isError);
+    t.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => t.classList.remove('show'), isError ? 4200 : 2600);
+  }
+
+  async function api(path, body) {
+    const opts = { method: body === undefined ? 'GET' : 'POST', headers: {} };
+    if (TOKEN) opts.headers['X-Token'] = TOKEN;
+    if (body !== undefined) {
+      opts.headers['Content-Type'] = 'application/json';
+      opts.body = JSON.stringify(body);
+    }
+    let res;
+    try {
+      res = await fetch(path, opts);
+    } catch (e) {
+      throw new Error('লোকাল ইঞ্জিনের সাথে সংযোগ পাওয়া যাচ্ছে না');
+    }
+    let data = null;
+    try { data = await res.json(); } catch (e) { data = null; }
+    if (!res.ok || (data && data.ok === false)) {
+      throw new Error((data && data.error) || ('ত্রুটি (' + res.status + ')'));
+    }
+    return data;
+  }
+
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  function fmtBytes(n) {
+    n = Number(n) || 0;
+    if (n < 1024) return n + ' B';
+    const units = ['KB', 'MB', 'GB', 'TB'];
+    let v = n, i = -1;
+    do { v /= 1024; i++; } while (v >= 1024 && i < units.length - 1);
+    return (v >= 100 ? v.toFixed(0) : v.toFixed(1)) + ' ' + units[i];
+  }
+
+  function relTime(iso) {
+    if (!iso) return 'কখনো না';
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return '—';
+    const diff = Math.max(0, Date.now() - d.getTime());
+    const sec = Math.floor(diff / 1000);
+    if (sec < 10) return 'এইমাত্র';
+    if (sec < 60) return sec + ' সেকেন্ড আগে';
+    const min = Math.floor(sec / 60);
+    if (min < 60) return min + ' মিনিট আগে';
+    const hr = Math.floor(min / 60);
+    if (hr < 24) return hr + ' ঘণ্টা আগে';
+    const day = Math.floor(hr / 24);
+    if (day < 7) return day + ' দিন আগে';
+    return d.toLocaleDateString('bn-BD', { day: 'numeric', month: 'short', year: 'numeric' });
+  }
+
+  function nextScanText(iso) {
+    if (!iso) return '';
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    const diff = d.getTime() - Date.now();
+    if (diff <= 0) return 'পরবর্তী স্ক্যান: শীঘ্রই';
+    const min = Math.ceil(diff / 60000);
+    if (min < 60) return 'পরবর্তী স্ক্যান: ~' + min + ' মিনিটে';
+    const hr = Math.floor(min / 60), m = min % 60;
+    return 'পরবর্তী স্ক্যান: ~' + hr + ' ঘণ্টা' + (m ? ' ' + m + ' মিনিট' : '') + ' পরে';
+  }
+
+  function setBusy(btn, busy, label) {
+    if (!btn) return;
+    if (busy) {
+      btn.dataset.label = btn.textContent;
+      btn.textContent = label || 'অপেক্ষা করুন…';
+      btn.disabled = true;
+    } else {
+      if (btn.dataset.label) btn.textContent = btn.dataset.label;
+      btn.disabled = false;
+    }
+  }
+
+  /* ---------------- Login rendering ---------------- */
+  function renderLogin(s) {
+    const step = s.auth_step || '';
+    const showCode = step === 'code' && !forcePhone;
+    const showPass = step === 'password' && !forcePhone;
+    const showPhone = !showCode && !showPass;
+
+    $('phoneForm').classList.toggle('hidden', !showPhone);
+    $('codeForm').classList.toggle('hidden', !showCode);
+    $('passwordForm').classList.toggle('hidden', !showPass);
+
+    $('stepPill').textContent = showCode ? 'ধাপ ২/২' : showPass ? 'ধাপ ২/২' : 'ধাপ ১/২';
+    if (showCode) {
+      $('loginTitle').textContent = 'কোডটি লিখুন';
+      $('loginSub').textContent = 'Telegram থেকে পাঠানো কোডটি নিচে লিখুন। কোড সঠিক হলে আপনার অ্যাকাউন্ট লগইন হবে।';
+      $('codeHint').textContent = s.code_hint || 'Telegram কোড পাঠিয়েছে — মেসেজে দেখুন';
+      if (document.activeElement !== $('codeInput') && !$('codeInput').value) {
+        setTimeout(() => { try { $('codeInput').focus(); } catch (e) {} }, 60);
+      }
+    } else if (showPass) {
+      $('loginTitle').textContent = 'দুই-ধাপ যাচাই (2FA)';
+      $('loginSub').textContent = 'আপনার অ্যাকাউন্ট সুরক্ষিত। লগইন সম্পন্ন করতে পাসওয়ার্ড দিন।';
+      setTimeout(() => { try { if (document.activeElement !== $('passwordInput')) $('passwordInput').focus(); } catch (e) {} }, 60);
+    } else {
+      $('loginTitle').textContent = 'Telegram-এ লগইন করুন';
+      $('loginSub').textContent = 'আপনার ফোন নাম্বার দিন — Telegram অ্যাপে বা SMS-এ একটি কোড যাবে। কোড দিয়ে লগইন করলেই স্বয়ংক্রিয় ব্যাকআপ চালু হয়ে যাবে।';
+    }
+
+    // API credentials placeholders
+    if (!apiDirty && document.activeElement !== $('apiIdInput')) $('apiIdInput').value = s.api_id || '';
+    $('apiHashInput').placeholder = s.api_hash_set ? 'সংরক্ষিত আছে (বদলাতে নতুন Hash লিখুন)' : 'API Hash';
+
+    const connecting = $('connectingNote');
+    if (s.phase === 'connecting' || s.phase === '') {
+      connecting.classList.remove('hidden');
+      $('connectingText').textContent = 'Telegram সার্ভারের সাথে সংযোগ হচ্ছে…';
+    } else if (s.last_error) {
+      connecting.classList.remove('hidden');
+      $('connectingText').textContent = s.last_error;
+    } else {
+      connecting.classList.add('hidden');
+    }
+  }
+
+  /* ---------------- Dashboard rendering ---------------- */
+  const phaseMap = {
+    authorized: ['প্রস্তুত', ''],
+    idle: ['সক্রিয়', ''],
+    scanning: ['ফাইল স্ক্যান হচ্ছে…', 'busy'],
+    backing_up: ['ব্যাকআপ চলছে…', 'busy'],
+    connecting: ['সংযোগ হচ্ছে…', 'warn'],
+    unauthorized: ['লগইন প্রয়োজন', 'warn']
+  };
+
+  function renderDash(s) {
+    const u = s.user || {};
+    const fullName = ((u.first_name || '') + ' ' + (u.last_name || '')).trim() || (u.username ? '@' + u.username : 'Telegram User');
+    $('userName').textContent = fullName;
+    $('userSub').textContent = (u.username ? '@' + u.username + ' • ' : '') + (u.phone || s.phone || 'Telegram অ্যাকাউন্ট');
+    $('avatar').textContent = (fullName || 'M').trim().charAt(0).toUpperCase();
+
+    const ph = phaseMap[s.phase] || [s.phase || '—', ''];
+    $('phaseText').textContent = ph[0];
+    $('phasePill').className = 'phase-pill' + (ph[1] ? ' ' + ph[1] : '');
+
+    $('vaultName').textContent = s.vault_title || '—';
+    let dev = 'ডিভাইস: ' + (s.device_name || '—');
+    if (s.vault_note) dev += ' • ' + s.vault_note;
+    $('vaultDevice').textContent = dev;
+    const link = $('vaultLink');
+    if (s.vault_link) {
+      link.href = s.vault_link;
+      link.classList.remove('hidden');
+    } else {
+      link.classList.add('hidden');
+    }
+
+    const busy = s.phase === 'backing_up' || s.phase === 'scanning';
+    $('backupNowBtn').disabled = busy;
+    $('backupNowBtn').textContent = busy ? 'চলছে…' : 'এখনই ব্যাকআপ করুন';
+
+    const pc = $('progressCard');
+    if (busy) {
+      pc.classList.remove('hidden');
+      const bar = $('progressBar');
+      if (s.phase === 'scanning') {
+        $('progressTitle').textContent = 'ফাইল স্ক্যান হচ্ছে…';
+        $('progressPct').textContent = '';
+        bar.classList.add('indeterminate');
+        $('progressFile').textContent = 'ফোল্ডারগুলোতে নতুন বা পরিবর্তিত ফাইল খোঁজা হচ্ছে';
+        $('progressMeta').textContent = '';
+      } else {
+        bar.classList.remove('indeterminate');
+        $('progressTitle').textContent = 'ব্যাকআপ চলছে…';
+        const total = s.current_total || 0, done = s.current_uploaded || 0;
+        const pct = total > 0 ? Math.min(100, Math.round((done / total) * 100)) : 0;
+        $('progressPct').textContent = total > 0 ? pct + '%' : '';
+        $('progressFill').style.width = pct + '%';
+        $('progressFile').textContent = s.current_file ? ('📄 ' + s.current_file) : '';
+        $('progressMeta').textContent = (total > 0 ? fmtBytes(done) + ' / ' + fmtBytes(total) + ' • ' : '') + 'বাকি ' + (s.pending_files || 0) + ' টি ফাইল';
+      }
+    } else {
+      pc.classList.add('hidden');
+    }
+
+    $('statFiles').textContent = (s.backed_up_files || 0).toLocaleString('bn-BD');
+    $('statBytes').textContent = fmtBytes(s.backed_up_bytes || 0);
+    let cycle = (s.cycle_uploaded || 0) + ' টি';
+    if (s.cycle_failed) cycle += ' • ✗' + s.cycle_failed;
+    $('statCycle').textContent = cycle;
+    $('statLast').textContent = relTime(s.last_backup);
+    $('statLast').title = s.last_backup || '';
+    $('statFiles').title = nextScanText(s.next_scan) || '';
+
+    // Folders
+    const folders = s.folders || [];
+    $('foldersCount').textContent = folders.length + ' টি ফোল্ডার';
+    const fkey = JSON.stringify(folders);
+    if (fkey !== lastFoldersKey) {
+      lastFoldersKey = fkey;
+      $('foldersList').innerHTML = folders.length
+        ? folders.map((f) => '<div class="folder-item"><span class="folder-path">' + esc(f) + '</span><button type="button" class="icon-btn" data-remove="' + esc(f) + '" title="সরান">✕</button></div>').join('')
+        : '<div class="muted small">কোনো ফোল্ডার নেই — নিচে একটি ফোল্ডারের পথ যোগ করুন।</div>';
+    }
+
+    // Settings form (only when the user is not editing)
+    const activeInSettings = $('settingsCard').contains(document.activeElement);
+    if (!settingsDirty && !activeInSettings) {
+      $('setAuto').checked = !!s.auto_backup;
+      $('setInterval').value = s.interval_minutes || 15;
+      $('setWifi').checked = !!s.wifi_only;
+      $('setHidden').checked = !!s.include_hidden;
+      $('setManifest').checked = !!s.manifest;
+      $('setVault').value = s.vault_mode || 'channel';
+      $('setMax').value = s.max_file_mb || 1900;
+      $('setDevice').value = s.device_name || '';
+    }
+  }
+
+  function renderLogs(logs) {
+    logs = logs || [];
+    const key = logs.join('\n');
+    if (key === lastLogsKey && logsInitialized) return;
+    lastLogsKey = key;
+    const box = $('logBox');
+    const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
+    box.innerHTML = logs.map((l) => {
+      let cls = 'log-line';
+      if (l.indexOf('❌') >= 0 || l.indexOf('⚠️') >= 0) cls += ' err';
+      else if (l.indexOf('✅') >= 0 || l.indexOf('🎉') >= 0) cls += ' ok';
+      return '<div class="' + cls + '">' + esc(l) + '</div>';
+    }).join('') || '<div class="muted">এখনো কোনো লগ নেই</div>';
+    if (!logsInitialized || nearBottom) box.scrollTop = box.scrollHeight;
+    logsInitialized = true;
+  }
+
+  function render(s) {
+    S = s;
+    $('versionBadge').textContent = 'v' + String(s.version || '').replace(/^v/, '');
+    $('footVersion').textContent = 'v' + String(s.version || '').replace(/^v/, '');
+    if (!s.authorized) {
+      $('dashView').classList.add('hidden');
+      $('loginView').classList.remove('hidden');
+      renderLogin(s);
+    } else {
+      forcePhone = false;
+      $('loginView').classList.add('hidden');
+      $('dashView').classList.remove('hidden');
+      renderDash(s);
+    }
+    renderLogs(s.logs);
+  }
+
+  async function refresh() {
+    try {
+      const s = await api('/api/status');
+      render(s);
+    } catch (e) {
+      // Keep the last UI; show a subtle error only once in a while.
+      if (!refresh._warned) {
+        refresh._warned = true;
+        toast(e.message || 'সংযোগ সমস্যা', true);
+        setTimeout(() => { refresh._warned = false; }, 6000);
+      }
+    }
+  }
+
+  /* ---------------- Login actions ---------------- */
+  $('phoneForm').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const phone = $('phoneInput').value.trim();
+    if (!phone) { toast('ফোন নাম্বার লিখুন', true); return; }
+    const btn = $('phoneBtn');
+    setBusy(btn, true, 'কোড পাঠানো হচ্ছে…');
+    try {
+      const res = await api('/api/auth/start', { phone: phone });
+      forcePhone = false;
+      if (res.step === 'code') {
+        toast('কোড পাঠানো হয়েছে — Telegram মেসেজ দেখুন');
+        $('codeInput').value = '';
+        setTimeout(() => { try { $('codeInput').focus(); } catch (e) {} }, 80);
+      } else if (res.step === 'done') {
+        toast('লগইন সফল হয়েছে!');
+      }
+      await refresh();
+    } catch (e) {
+      toast(e.message, true);
+    } finally {
+      setBusy(btn, false);
+    }
+  });
+
+  $('codeForm').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const code = $('codeInput').value.trim();
+    if (!code) { toast('কোডটি লিখুন', true); return; }
+    const btn = $('codeBtn');
+    setBusy(btn, true, 'যাচাই হচ্ছে…');
+    try {
+      const res = await api('/api/auth/code', { code: code });
+      if (res.step === 'password') {
+        toast('2FA পাসওয়ার্ড দিন');
+        $('passwordInput').value = '';
+        setTimeout(() => { try { $('passwordInput').focus(); } catch (e) {} }, 80);
+      } else if (res.step === 'done') {
+        toast('লগইন সফল — ব্যাকআপ শুরু হচ্ছে!');
+        $('codeInput').value = '';
+      }
+      await refresh();
+    } catch (e) {
+      toast(e.message, true);
+    } finally {
+      setBusy(btn, false);
+    }
+  });
+
+  $('passwordForm').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const pwd = $('passwordInput').value;
+    if (!pwd) { toast('পাসওয়ার্ড লিখুন', true); return; }
+    const btn = $('passwordBtn');
+    setBusy(btn, true, 'লগইন হচ্ছে…');
+    try {
+      const res = await api('/api/auth/password', { password: pwd });
+      if (res.step === 'done') {
+        toast('লগইন সফল — ব্যাকআপ শুরু হচ্ছে!');
+        $('passwordInput').value = '';
+      }
+      await refresh();
+    } catch (e) {
+      toast(e.message, true);
+    } finally {
+      setBusy(btn, false);
+    }
+  });
+
+  $('resendBtn').addEventListener('click', async () => {
+    try {
+      const res = await api('/api/auth/resend', {});
+      toast(res.info || 'কোড আবার পাঠানো হয়েছে');
+      await refresh();
+    } catch (e) { toast(e.message, true); }
+  });
+
+  $('changePhoneBtn').addEventListener('click', () => {
+    forcePhone = true;
+    $('codeInput').value = '';
+    if (S) renderLogin(S);
+    setTimeout(() => { try { $('phoneInput').focus(); } catch (e) {} }, 60);
+  });
+
+  $('restartBtn').addEventListener('click', () => {
+    forcePhone = true;
+    $('passwordInput').value = '';
+    if (S) renderLogin(S);
+  });
+
+  $('saveApiBtn').addEventListener('click', async () => {
+    const idRaw = $('apiIdInput').value.trim();
+    const hash = $('apiHashInput').value.trim();
+    const payload = {};
+    if (idRaw) {
+      const id = parseInt(idRaw, 10);
+      if (!id || id < 1) { toast('API ID সঠিক নয়', true); return; }
+      payload.api_id = id;
+    }
+    if (hash) payload.api_hash = hash;
+    if (!payload.api_id && !payload.api_hash) { toast('API ID বা API Hash লিখুন', true); return; }
+    const btn = $('saveApiBtn');
+    setBusy(btn, true, 'সংরক্ষণ হচ্ছে…');
+    try {
+      const res = await api('/api/settings', payload);
+      apiDirty = false;
+      $('apiHashInput').value = '';
+      toast(res.message || 'সংরক্ষিত হয়েছে');
+      await refresh();
+    } catch (e) {
+      toast(e.message, true);
+    } finally {
+      setBusy(btn, false);
+    }
+  });
+
+  $('apiIdInput').addEventListener('input', () => { apiDirty = true; });
+  $('apiHashInput').addEventListener('input', () => { apiDirty = true; });
+
+  /* ---------------- Dashboard actions ---------------- */
+  $('backupNowBtn').addEventListener('click', async () => {
+    try {
+      const res = await api('/api/backup/now', {});
+      toast(res.message || 'ব্যাকআপ শুরু হচ্ছে…');
+      await refresh();
+    } catch (e) { toast(e.message, true); }
+  });
+
+  $('logoutBtn').addEventListener('click', async () => {
+    if (!confirm('লগআউট করলে এই ডিভাইস থেকে Telegram সেশন মুছে যাবে। ব্যাকআপ করা ফাইল Telegram-এ থেকে যাবে। লগআউট করবেন?')) return;
+    try {
+      await api('/api/auth/logout', {});
+      toast('লগআউট সম্পন্ন হয়েছে');
+      lastFoldersKey = '';
+      settingsDirty = false;
+      await refresh();
+    } catch (e) { toast(e.message, true); }
+  });
+
+  $('addFolderBtn').addEventListener('click', async () => {
+    const inp = $('newFolderInput');
+    const val = inp.value.trim();
+    if (!val) { toast('ফোল্ডারের পথ লিখুন', true); return; }
+    if (!S) return;
+    if ((S.folders || []).indexOf(val) >= 0) { toast('এই ফোল্ডারটি আগেই যোগ করা আছে', true); return; }
+    const btn = $('addFolderBtn');
+    setBusy(btn, true, 'যোগ হচ্ছে…');
+    try {
+      const res = await api('/api/folders', { folders: (S.folders || []).concat([val]) });
+      inp.value = '';
+      toast('ফোল্ডার যোগ হয়েছে');
+      if (res.status) render(res.status);
+      await refresh();
+    } catch (e) {
+      toast(e.message, true);
+    } finally {
+      setBusy(btn, false);
+    }
+  });
+
+  $('foldersList').addEventListener('click', async (ev) => {
+    const btn = ev.target.closest('[data-remove]');
+    if (!btn || !S) return;
+    const path = btn.getAttribute('data-remove');
+    if (!confirm('এই ফোল্ডারটি ব্যাকআপ তালিকা থেকে সরাবেন?\n' + path + '\n\n(Telegram-এ আগে ব্যাকআপ করা ফাইল থেকে যাবে)')) return;
+    try {
+      const res = await api('/api/folders', { folders: (S.folders || []).filter((f) => f !== path) });
+      toast('ফোল্ডার সরানো হয়েছে');
+      if (res.status) render(res.status);
+      await refresh();
+    } catch (e) { toast(e.message, true); }
+  });
+
+  const settingsInputs = ['setAuto', 'setInterval', 'setWifi', 'setHidden', 'setManifest', 'setVault', 'setMax', 'setDevice'];
+  settingsInputs.forEach((id) => {
+    const el = $(id);
+    el.addEventListener('input', () => { settingsDirty = true; });
+    el.addEventListener('change', () => { settingsDirty = true; });
+  });
+
+  $('saveSettingsBtn').addEventListener('click', async () => {
+    const interval = parseInt($('setInterval').value, 10);
+    const maxMB = parseInt($('setMax').value, 10);
+    const device = $('setDevice').value.trim();
+    if (!interval || interval < 1 || interval > 1440) { toast('ইন্টারভাল ১–১৪৪০ মিনিটের মধ্যে দিন', true); return; }
+    if (!maxMB || maxMB < 1 || maxMB > 4000) { toast('সর্বোচ্চ ফাইল সাইজ ১–৪০০০ MB-এর মধ্যে দিন', true); return; }
+    if (!device) { toast('ডিভাইসের নাম লিখুন', true); return; }
+    const btn = $('saveSettingsBtn');
+    setBusy(btn, true, 'সংরক্ষণ হচ্ছে…');
+    try {
+      const res = await api('/api/settings', {
+        interval_minutes: interval,
+        auto_backup: $('setAuto').checked,
+        wifi_only: $('setWifi').checked,
+        include_hidden: $('setHidden').checked,
+        manifest: $('setManifest').checked,
+        vault_mode: $('setVault').value,
+        max_file_mb: maxMB,
+        device_name: device
+      });
+      settingsDirty = false;
+      document.activeElement && document.activeElement.blur && document.activeElement.blur();
+      toast(res.message || 'সেটিংস সংরক্ষিত হয়েছে');
+      if (res.status) render(res.status);
+      await refresh();
+    } catch (e) {
+      toast(e.message, true);
+    } finally {
+      setBusy(btn, false);
+    }
+  });
+
+  $('refreshLogsBtn').addEventListener('click', () => { refresh(); });
+
+  /* ---------------- Boot ---------------- */
+  refresh();
+  timer = setInterval(() => {
+    if (!document.hidden) refresh();
+  }, 1500);
+})();
+</script>
+</body>
+</html>

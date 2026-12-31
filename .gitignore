@@ -1,0 +1,15 @@
+# Go
+engine/build/
+engine/*.test
+
+# Android / Gradle
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/app/src/main/jniLibs/
+
+# Local data
+*.log
+*.tmp
+.DS_Store
