@@ -4,7 +4,7 @@
 
 MTBackup সরাসরি **Telegram MTProto** (user client) ব্যবহার করে আপনার নিজের Telegram অ্যাকাউন্টের ক্লাউড স্টোরেজে ফাইল ব্যাকআপ করে। কোনো Bot API নয়, কোনো তৃতীয় পক্ষের সার্ভার নয়।
 
-> সর্বশেষ ভার্সন: **v1.0.0** — অ্যাপের হেডারে/ফুটারে এবং রিলিজ ট্যাগ, টাইটেল ও নোটে ভার্সন দেখা যায়।
+> সর্বশেষ ভার্সন: **v1.0.1** — অ্যাপের হেডারে/ফুটারে এবং রিলিজ ট্যাগ, টাইটেল ও নোটে ভার্সন দেখা যায়।
 
 ## কীভাবে কাজ করে
 
@@ -31,6 +31,7 @@ Releases পেজ: <https://github.com/sajjadhossan/mtbackup/releases>
 - প্রথম স্ক্রিনে **সব ফাইল অ্যাক্সেস** অনুমতি দিন (এটি ছাড়া `/storage/emulated/0` পড়া যায় না)। নোটিফিকেশন ও ব্যাটারি অপ্টিমাইজেশন বন্ধ করার অনুমতি ঐচ্ছিক তবে সুপারিশকৃত।
 - **শুরু করুন →** চাপলে ফোরগ্রাউন্ড সার্ভিসে ইঞ্জিন চালু হয়ে ওয়েব ড্যাশবোর্ড দেখাবে।
 - ফোন রিবুট হলে অ্যাপ নিজে থেকেই ইঞ্জিন চালু করে (ব্যাকআপ চালু থাকে)।
+- **আপডেট:** নতুন ভার্সনের APK ইনস্টল করলে পুরনো অ্যাপের উপরেই আপডেট বসে (একই signing key, বাড়তি `versionCode`) — আনইনস্টল করার দরকার নেই, লগইন সেশন ও সেটিংস অটুট থাকে।
 
 ### Windows ব্যবহার
 
@@ -85,8 +86,8 @@ VERSION                 রিলিজের বেস ভার্সন (য�
 cd engine
 go mod tidy
 go test ./...
-# Android (arm64, static PIE) — jniLibs হিসেবে প্যাকেজ হয়
-CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -buildmode=pie -ldflags "-s -w -X main.version=1.0.0" -o build/libmtbackup.so .
+# Android (arm64, static ELF — Android-এ চালানোর জন্য অবশ্যই static, PIE নয়) — jniLibs হিসেবে প্যাকেজ হয়
+CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -ldflags "-s -w -X main.version=1.0.0" -o build/libmtbackup.so .
 # Windows
 CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-s -w -X main.version=1.0.0" -o build/mtbackup-windows-amd64.exe .
 # Intel macOS

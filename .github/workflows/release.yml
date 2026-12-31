@@ -55,16 +55,46 @@ jobs:
           set -euo pipefail
           mkdir -p build ../android/app/src/main/jniLibs/arm64-v8a
           LDFLAGS="-s -w -X main.version=${VERSION}"
-          CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -buildmode=pie -ldflags "$LDFLAGS" -o build/libmtbackup.so .
+          # Android: static ET_EXEC binary (NO -buildmode=pie). Go's internal PIE build
+          # requests the glibc interpreter /lib/ld-linux-aarch64.so.1 which does not exist
+          # on Android, so exec fails with ENOENT. A static binary is loaded directly
+          # by the Android kernel and runs fine from nativeLibraryDir.
+          CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -ldflags "$LDFLAGS" -o build/libmtbackup.so .
           CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "$LDFLAGS" -o build/mtbackup-windows-amd64.exe .
           CGO_ENABLED=0 GOOS=darwin GOARCH=amd64 go build -trimpath -ldflags "$LDFLAGS" -o build/mtbackup-macos-intel-amd64 .
           CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags "$LDFLAGS" -o build/mtbackup-linux-amd64 .
           chmod +x build/mtbackup-linux-amd64 build/mtbackup-macos-intel-amd64
+
+          echo "== verifying Android engine binary is static (no ELF interpreter) =="
+          file build/libmtbackup.so
+          file build/libmtbackup.so | grep -q "statically linked" || { echo "Android engine must be statically linked"; exit 1; }
+          if file build/libmtbackup.so | grep -q "interpreter"; then echo "Android engine must not request a dynamic interpreter"; exit 1; fi
+
           GOT="$(./build/mtbackup-linux-amd64 --version)"
           echo "engine --version => $GOT"
           test "$GOT" = "$VERSION"
+
+          echo "== smoke testing desktop-mode engine (HTTP server + embedded dashboard) =="
+          mkdir -p build/smoke
+          ./build/mtbackup-linux-amd64 --no-open --addr 127.0.0.1:18787 --data-dir "$PWD/build/smoke" > build/smoke.log 2>&1 &
+          SMOKE_PID=$!
+          HEALTH=""
+          for i in $(seq 1 30); do
+            HEALTH="$(curl -fsS http://127.0.0.1:18787/api/health 2>/dev/null || true)"
+            if [ -n "$HEALTH" ]; then break; fi
+            sleep 0.5
+          done
+          echo "health: $HEALTH"
+          echo "$HEALTH" | grep -q "\"version\":\"${VERSION}\"" || { echo "health check failed"; cat build/smoke.log; kill "$SMOKE_PID" 2>/dev/null || true; exit 1; }
+          INDEX="$(curl -fsS http://127.0.0.1:18787/ 2>/dev/null || true)"
+          echo "$INDEX" | grep -q "v${VERSION}" || { echo "dashboard version missing"; kill "$SMOKE_PID" 2>/dev/null || true; exit 1; }
+          echo "$INDEX" | grep -q "MTBackup" || { echo "dashboard missing"; kill "$SMOKE_PID" 2>/dev/null || true; exit 1; }
+          kill "$SMOKE_PID" 2>/dev/null || true
+          sleep 0.5
+          echo "smoke test OK: desktop mode starts, serves dashboard with version ${VERSION}"
+
           cp build/libmtbackup.so ../android/app/src/main/jniLibs/arm64-v8a/libmtbackup.so
-          file build/libmtbackup.so build/mtbackup-windows-amd64.exe build/mtbackup-macos-intel-amd64
+          file build/mtbackup-windows-amd64.exe build/mtbackup-macos-intel-amd64
           ls -lh build
 
       - name: Set up JDK 17

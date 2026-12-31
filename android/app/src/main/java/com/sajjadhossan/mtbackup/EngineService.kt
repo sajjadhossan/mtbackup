@@ -180,16 +180,19 @@ class EngineService : Service() {
     private suspend fun supervise() {
         var failures = 0
         while (scope.isActive && !stopping) {
+            var errorDetail: String? = null
             try {
                 runEngineOnce()
             } catch (e: Exception) {
+                errorDetail = e.message ?: e.javaClass.simpleName
                 if (!stopping) Log.e(TAG, "engine run failed", e)
             }
             clearRuntime()
             if (stopping || !scope.isActive) break
             failures++
             val waitMs = minOf(30_000L, 1500L * failures)
-            notifyError("ইঞ্জিন বন্ধ হয়ে গেছে — ${waitMs / 1000} সেকেন্ডে আবার চেষ্টা হবে")
+            val suffix = if (errorDetail.isNullOrBlank()) "" else " — $errorDetail"
+            notifyError("ইঞ্জিন চালু করা যায়নি$suffix (${waitMs / 1000} সেকেন্ডে আবার চেষ্টা হবে)")
             delay(waitMs)
         }
     }
