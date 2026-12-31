@@ -85,10 +85,12 @@ jobs:
             sleep 0.5
           done
           echo "health: $HEALTH"
-          echo "$HEALTH" | grep -q "\"version\":\"${VERSION}\"" || { echo "health check failed"; cat build/smoke.log; kill "$SMOKE_PID" 2>/dev/null || true; exit 1; }
+          printf '%s' "$HEALTH" > build/health.json
+          grep -q "\"version\":\"${VERSION}\"" build/health.json || { echo "health check failed"; cat build/smoke.log; kill "$SMOKE_PID" 2>/dev/null || true; exit 1; }
           INDEX="$(curl -fsS http://127.0.0.1:18787/ 2>/dev/null || true)"
-          echo "$INDEX" | grep -q "v${VERSION}" || { echo "dashboard version missing"; kill "$SMOKE_PID" 2>/dev/null || true; exit 1; }
-          echo "$INDEX" | grep -q "MTBackup" || { echo "dashboard missing"; kill "$SMOKE_PID" 2>/dev/null || true; exit 1; }
+          printf '%s' "$INDEX" > build/index.html
+          grep -q "v${VERSION}" build/index.html || { echo "dashboard version missing"; kill "$SMOKE_PID" 2>/dev/null || true; exit 1; }
+          grep -q "MTBackup" build/index.html || { echo "dashboard missing"; kill "$SMOKE_PID" 2>/dev/null || true; exit 1; }
           kill "$SMOKE_PID" 2>/dev/null || true
           sleep 0.5
           echo "smoke test OK: desktop mode starts, serves dashboard with version ${VERSION}"
