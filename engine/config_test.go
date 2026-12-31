@@ -12,7 +12,7 @@ func TestNormalizePhone(t *testing.T) {
 		"  +880 1712-345678 ":        "+8801712345678",
 		"008801712345678":            "+8801712345678",
 		"8801712345678":              "+8801712345678",
-		"০১৭১২৩৪৫৬৭৮":                "+01712345678",
+		"+৮৮০১৭১২৩৪৫৬৭৮":              "+8801712345678",
 		"+৮৮০ ১৭১২৩৪৫৬৭৮":            "+8801712345678",
 	}
 	for in, want := range good {
@@ -25,7 +25,7 @@ func TestNormalizePhone(t *testing.T) {
 			t.Errorf("normalizePhone(%q) = %q, want %q", in, got, want)
 		}
 	}
-	bad := []string{"", "12345", "abc", "+0123456789", "+8801712345678901234", "+8801712abc678"}
+	bad := []string{"", "12345", "abc", "+0123456789", "০১৭১২৩৪৫৬৭৮", "+8801712345678901234", "+8801712abc678"}
 	for _, in := range bad {
 		if _, err := normalizePhone(in); err == nil {
 			t.Errorf("normalizePhone(%q) expected error", in)
