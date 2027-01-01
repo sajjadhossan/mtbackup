@@ -449,18 +449,52 @@ func (m *Manager) runCycle(ctx context.Context, client *telegram.Client, api *tg
 		uploaded++
 		uploadedBytes += item.Size
 		now := time.Now()
-		m.mu.Lock()
-		m.st.Files[item.Path] = &FileRecord{
+		kind := classifyKind(item.Path)
+		takenAt := item.MTime
+		if kind == KindImage {
+			takenAt = takenAtFor(item.Path, item.MTime)
+		}
+		rec := &FileRecord{
 			Size:       item.Size,
 			MTime:      item.MTime,
 			MsgID:      msgID,
 			UploadedAt: now,
 			RemotePath: item.Remote,
+			Kind:       kind,
+			MIME:       mimeForName(item.Path),
+			TakenAt:    takenAt,
 		}
+		// Remember which chat holds the message so the gallery can fetch the
+		// file back from Telegram if the local copy is deleted later.
+		if cfg.VaultMode != VaultModeSaved && !cfg.UseSaved && cfg.VaultChannelID != 0 {
+			rec.ChatID = cfg.VaultChannelID
+		}
+		m.mu.Lock()
+		m.st.Files[item.Path] = rec
 		m.st.LastBackup = now
 		m.cycleUploaded = uploaded
 		m.cycleUploadedBytes = uploadedBytes
 		m.mu.Unlock()
+
+		// Build the gallery thumbnail for images right after upload so the
+		// gallery is instant even for huge photo libraries. Failures are
+		// non-fatal: the gallery falls back to on-demand generation.
+		if kind == KindImage {
+			if w, h, terr := m.ensureImageThumb(item.Path); terr == nil {
+				m.mu.Lock()
+				if r := m.st.Files[item.Path]; r != nil {
+					r.Thumb = true
+					if w > 0 {
+						r.Width = w
+						r.Height = h
+					}
+				}
+				m.mu.Unlock()
+			} else {
+				m.logf("ℹ️ থাম্বনেইল তৈরি হয়নি: %s (%v)", filepath.Base(item.Path), terr)
+			}
+		}
+
 		if uploaded%10 == 0 {
 			m.persistState()
 		}

@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b1220">
+<meta name="theme-color" content="#070d1a">
 <meta name="color-scheme" content="dark">
-<title>MTBackup — Telegram Cloud Backup</title>
+<title>MTBackup — Telegram Cloud Backup & Gallery</title>
 <style>
   :root {
     --bg: #070d1a;
-    --card: rgba(17, 27, 48, 0.82);
+    --card: rgba(17, 27, 48, 0.84);
     --card-2: rgba(23, 36, 62, 0.72);
     --line: rgba(148, 163, 184, 0.16);
     --text: #e8eefc;
@@ -20,6 +20,7 @@
     --amber: #fbbf24;
     --red: #f87171;
     --radius: 18px;
+    --nav-h: 68px;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; padding: 0; }
@@ -31,6 +32,7 @@
     font-size: 15px;
     line-height: 1.55;
     overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
   }
   body::before {
     content: "";
@@ -41,25 +43,16 @@
       radial-gradient(45% 40% at 50% 105%, rgba(52, 211, 153, 0.10), transparent 70%),
       linear-gradient(180deg, #081020 0%, #060b16 100%);
   }
-  body::after {
-    content: "";
-    position: fixed; inset: 0; z-index: -1; pointer-events: none;
-    background-image: radial-gradient(rgba(148, 163, 184, 0.10) 1px, transparent 1px);
-    background-size: 26px 26px;
-    mask-image: linear-gradient(180deg, rgba(0,0,0,0.65), transparent 75%);
-    -webkit-mask-image: linear-gradient(180deg, rgba(0,0,0,0.65), transparent 75%);
-  }
   .hidden { display: none !important; }
   main {
     width: 100%;
-    max-width: 980px;
+    max-width: 1060px;
     margin: 0 auto;
-    padding: 22px 18px 42px;
-    padding-bottom: calc(42px + env(safe-area-inset-bottom));
+    padding: 20px 18px calc(96px + env(safe-area-inset-bottom));
   }
   .topbar {
     display: flex; align-items: center; justify-content: space-between;
-    gap: 12px; margin-bottom: 18px;
+    gap: 12px; margin-bottom: 16px;
   }
   .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
   .logo {
@@ -108,7 +101,7 @@
     background: rgba(52, 211, 153, 0.10); border: 1px solid rgba(52, 211, 153, 0.25);
     color: #a7f3d0; font-size: 13px;
   }
-  input[type="text"], input[type="tel"], input[type="password"], input[type="number"], select {
+  input[type="text"], input[type="tel"], input[type="password"], input[type="number"], input[type="search"], select {
     width: 100%;
     background: rgba(8, 15, 30, 0.85);
     color: var(--text);
@@ -136,7 +129,7 @@
     transition: transform .08s, opacity .15s, background .15s, border-color .15s;
     white-space: nowrap;
   }
-  .btn:active { transform: scale(0.98); }
+  .btn:active { transform: scale(0.97); }
   .btn:disabled { opacity: 0.55; cursor: not-allowed; }
   .btn.primary {
     background: linear-gradient(135deg, #0ea5e9 0%, #6366f1 100%);
@@ -146,6 +139,7 @@
   .btn.subtle { background: rgba(56, 189, 248, 0.10); border-color: rgba(56, 189, 248, 0.30); color: #bae6fd; }
   .btn.ghost { background: transparent; border-color: rgba(148, 163, 184, 0.28); color: #cbd5e1; }
   .btn.ghost:hover { background: rgba(248, 113, 113, 0.10); border-color: rgba(248, 113, 113, 0.4); color: #fecaca; }
+  .btn.tiny { padding: 7px 11px; font-size: 12.5px; border-radius: 10px; }
   .link {
     background: none; border: none; padding: 4px 2px; color: #7dd3fc;
     font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; text-decoration: underline;
@@ -169,18 +163,21 @@
     animation: spin 0.8s linear infinite; display: inline-block; flex: 0 0 13px;
   }
   @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes pulse { 50% { opacity: 0.45; } }
 
   /* Dashboard */
+  .panel { animation: fadeUp .22s ease; }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
   .hero { margin-bottom: 14px; }
   .hero-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
   .user-chip { display: flex; align-items: center; gap: 11px; min-width: 0; }
   .avatar {
-    width: 42px; height: 42px; border-radius: 50%; flex: 0 0 42px;
+    width: 44px; height: 44px; border-radius: 50%; flex: 0 0 44px;
     background: linear-gradient(135deg, #22d3ee, #6366f1);
     display: grid; place-items: center; font-weight: 800; font-size: 17px; color: #fff;
   }
   .user-name { font-weight: 800; font-size: 16px; line-height: 1.25; }
-  .user-sub { color: var(--muted); font-size: 12.5px; }
+  .user-sub { color: var(--muted); font-size: 12.5px; word-break: break-word; }
   .phase-pill {
     display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 999px;
     background: rgba(52, 211, 153, 0.10); border: 1px solid rgba(52, 211, 153, 0.3);
@@ -191,7 +188,6 @@
   .phase-pill.busy .dot { background: var(--accent); box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.18); animation: pulse 1.2s ease-in-out infinite; }
   .phase-pill.warn { background: rgba(251, 191, 36, 0.10); border-color: rgba(251, 191, 36, 0.35); color: #fde68a; }
   .phase-pill.warn .dot { background: var(--amber); box-shadow: 0 0 0 4px rgba(251, 191, 36, 0.16); }
-  @keyframes pulse { 50% { opacity: 0.45; } }
   .vault-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
   .vault-name { font-size: 21px; font-weight: 800; line-height: 1.25; word-break: break-word; }
   .vault-device { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
@@ -219,7 +215,8 @@
   .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; align-items: start; }
   .card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
   .card-head h3 { margin: 0; font-size: 15.5px; font-weight: 800; }
-  .folder-list { display: flex; flex-direction: column; gap: 7px; margin-bottom: 11px; max-height: 250px; overflow-y: auto; }
+  .card + .card, .card + .grid2, .grid2 + .card, .stats + .card { margin-top: 14px; }
+  .folder-list { display: flex; flex-direction: column; gap: 7px; margin-bottom: 11px; max-height: 290px; overflow-y: auto; }
   .folder-item {
     display: flex; align-items: center; justify-content: space-between; gap: 8px;
     background: var(--card-2); border: 1px solid var(--line); border-radius: 11px;
@@ -232,6 +229,12 @@
   }
   .add-folder { display: flex; gap: 8px; margin-bottom: 8px; }
   .add-folder input { flex: 1; font-size: 13.5px; }
+  .quick-chips { display: flex; flex-wrap: wrap; gap: 7px; margin: 4px 0 10px; }
+  .quick-chip {
+    background: rgba(56, 189, 248, 0.08); border: 1px dashed rgba(56, 189, 248, 0.35); color: #bae6fd;
+    padding: 5px 10px; border-radius: 999px; font-size: 12px; font-family: inherit; cursor: pointer;
+  }
+  .quick-chip:active { transform: scale(0.97); }
   .set-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px dashed rgba(148, 163, 184, 0.14); }
   .set-row:last-of-type { border-bottom: none; }
   .set-title { font-size: 13.5px; font-weight: 700; }
@@ -256,22 +259,172 @@
   }
   .log-line.err { color: #fca5a5; }
   .log-line.ok { color: #86efac; }
+
+  /* Recent strip on home */
+  .recent-strip {
+    display: flex; gap: 10px; overflow-x: auto; padding: 2px 2px 8px;
+    scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch;
+  }
+  .recent-item {
+    flex: 0 0 96px; width: 96px; scroll-snap-align: start; border: none; background: transparent;
+    color: var(--text); font-family: inherit; cursor: pointer; padding: 0; text-align: left;
+  }
+  .recent-thumb {
+    width: 96px; height: 96px; border-radius: 14px; overflow: hidden; position: relative;
+    background: linear-gradient(135deg, rgba(56, 189, 248, 0.18), rgba(99, 102, 241, 0.2));
+    border: 1px solid var(--line); display: grid; place-items: center; font-size: 28px;
+  }
+  .recent-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .recent-name { font-size: 11.5px; margin-top: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #cbd5e1; }
+
+  /* Gallery */
+  .gallery-head { margin-bottom: 14px; }
+  .g-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+  .search-wrap { position: relative; margin-bottom: 11px; }
+  .search-wrap input { padding-left: 38px; }
+  .search-ico { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); opacity: 0.65; font-size: 14px; pointer-events: none; }
+  .chips { display: flex; gap: 7px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 8px; scrollbar-width: none; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip {
+    flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(148, 163, 184, 0.10); border: 1px solid rgba(148, 163, 184, 0.20);
+    color: #cbd5e1; padding: 7px 12px; border-radius: 999px; font-size: 13px; font-weight: 700;
+    font-family: inherit; cursor: pointer; white-space: nowrap; transition: background .15s, border-color .15s, color .15s;
+  }
+  .chip b { font-weight: 700; opacity: 0.75; font-size: 12px; }
+  .chip.active { background: linear-gradient(135deg, rgba(14, 165, 233, 0.9), rgba(99, 102, 241, 0.9)); border-color: transparent; color: #fff; }
+  .chip.active b { opacity: 0.9; }
+  .g-tools { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .g-tools select { padding-top: 9px; padding-bottom: 9px; font-size: 13px; }
+  .empty { text-align: center; padding: 36px 18px; color: var(--muted); }
+  .empty .big { font-size: 40px; margin-bottom: 8px; }
+  .empty b { color: var(--text); display: block; margin-bottom: 4px; font-size: 16px; }
+
+  .gallery-list { display: flex; flex-direction: column; gap: 16px; }
+  .g-day-head {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
+    padding: 2px 4px 8px; position: sticky; top: 0; z-index: 5;
+    background: linear-gradient(180deg, rgba(7, 13, 26, 0.94) 60%, rgba(7, 13, 26, 0));
+    backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  }
+  .g-day-title { font-size: 16px; font-weight: 800; margin-right: 8px; }
+  .g-day-date { font-size: 12.5px; color: var(--muted); }
+  .g-day-count { font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .g-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px;
+  }
+  .g-item {
+    min-width: 0; content-visibility: auto; contain-intrinsic-size: 220px;
+    animation: fadeUp .2s ease;
+  }
+  .g-thumb {
+    position: relative; display: block; width: 100%; aspect-ratio: 1 / 1;
+    border-radius: 16px; overflow: hidden; cursor: pointer; padding: 0;
+    border: 1px solid var(--line);
+    background: linear-gradient(135deg, rgba(30, 48, 84, 0.9), rgba(17, 27, 48, 0.9));
+    transition: transform .12s ease, box-shadow .12s ease;
+  }
+  .g-thumb:active { transform: scale(0.97); }
+  .g-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; background: #0b1426; }
+  .g-thumb.noimg::after {
+    content: attr(data-ext);
+    position: absolute; inset: 0; display: grid; place-items: center;
+    font-weight: 900; font-size: 15px; letter-spacing: 1px; color: #dbeafe;
+    background: linear-gradient(135deg, rgba(56, 189, 248, 0.20), rgba(99, 102, 241, 0.26));
+    text-transform: uppercase; padding: 18px; text-align: center; word-break: break-word;
+  }
+  .g-thumb.noimg[data-kind="video"]::after { background: linear-gradient(135deg, rgba(244, 114, 182, 0.22), rgba(99, 102, 241, 0.30)); }
+  .g-thumb.noimg[data-kind="audio"]::after { background: linear-gradient(135deg, rgba(52, 211, 153, 0.22), rgba(14, 165, 233, 0.26)); }
+  .g-thumb.noimg[data-ext="pdf"]::after { background: linear-gradient(135deg, rgba(248, 113, 113, 0.28), rgba(190, 24, 93, 0.30)); color: #fee2e2; }
+  .g-thumb.noimg[data-ext="xls"]::after, .g-thumb.noimg[data-ext="xlsx"]::after, .g-thumb.noimg[data-ext="csv"]::after { background: linear-gradient(135deg, rgba(52, 211, 153, 0.28), rgba(5, 150, 105, 0.30)); color: #d1fae5; }
+  .g-thumb.noimg[data-ext="doc"]::after, .g-thumb.noimg[data-ext="docx"]::after, .g-thumb.noimg[data-ext="txt"]::after { background: linear-gradient(135deg, rgba(96, 165, 250, 0.28), rgba(37, 99, 235, 0.30)); color: #dbeafe; }
+  .g-badge {
+    position: absolute; left: 8px; bottom: 8px; z-index: 2;
+    background: rgba(4, 9, 20, 0.72); color: #e2e8f0;
+    padding: 2px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 700;
+    border: 1px solid rgba(255,255,255,0.12); pointer-events: none; letter-spacing: 0.3px;
+  }
+  .g-badge.thumb-loading::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,0.3); border-top-color: #fff; animation: spin .8s linear infinite; margin-right: 4px; vertical-align: -1px; }
+  .g-info { padding: 7px 3px 0; }
+  .g-name { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .g-meta { display: flex; flex-direction: column; gap: 1px; margin-top: 2px; color: var(--muted); font-size: 11px; line-height: 1.45; }
+  .g-meta span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .more-wrap { display: flex; justify-content: center; margin-top: 18px; }
+
+  /* Bottom navigation */
+  .bottom-nav {
+    position: fixed; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+    z-index: 40; display: flex; gap: 4px; padding: 6px;
+    background: rgba(10, 18, 34, 0.92); border: 1px solid rgba(148, 163, 184, 0.2);
+    border-radius: 22px; box-shadow: 0 18px 46px rgba(0, 0, 0, 0.55);
+    backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+    max-width: calc(100vw - 24px);
+  }
+  .nav-btn {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    min-width: 72px; padding: 7px 12px; border-radius: 16px; border: none; background: transparent;
+    color: #93a4c3; font-family: inherit; font-size: 11.5px; font-weight: 700; cursor: pointer;
+    transition: background .15s, color .15s;
+  }
+  .nav-btn .nav-ico { font-size: 19px; line-height: 1.1; }
+  .nav-btn.active { background: linear-gradient(135deg, rgba(14, 165, 233, 0.22), rgba(99, 102, 241, 0.26)); color: #e0f2fe; box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.35); }
+  .nav-btn:active { transform: scale(0.96); }
+
+  /* Viewer */
+  .viewer {
+    position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center;
+    background: rgba(2, 5, 12, 0.86); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    padding: 12px; animation: fadeIn .15s ease;
+  }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  .viewer-card {
+    width: min(980px, 100%); max-height: 100%; display: flex; flex-direction: column;
+    background: #0b1426; border: 1px solid rgba(148, 163, 184, 0.22); border-radius: 20px;
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6); overflow: hidden;
+  }
+  .viewer-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+  .viewer-title { font-weight: 800; font-size: 14.5px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .v-close {
+    width: 34px; height: 34px; flex: 0 0 34px; border-radius: 50%; border: 1px solid rgba(148, 163, 184, 0.25);
+    background: rgba(148, 163, 184, 0.10); color: #e2e8f0; font-size: 15px; cursor: pointer;
+  }
+  .viewer-body {
+    flex: 1 1 auto; min-height: 180px; max-height: 62vh; overflow: auto;
+    display: flex; align-items: center; justify-content: center; background: #060b16;
+  }
+  .viewer-body img.viewer-img { display: block; max-width: 100%; max-height: 62vh; object-fit: contain; }
+  .viewer-body video.viewer-video { display: block; width: 100%; max-height: 62vh; background: #000; }
+  .viewer-body iframe.pdf-frame { width: 100%; height: 62vh; border: none; background: #fff; }
+  .viewer-audio { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 30px 18px; width: 100%; }
+  .viewer-audio .art { width: 110px; height: 110px; border-radius: 28px; display: grid; place-items: center; font-size: 52px; background: linear-gradient(135deg, rgba(52, 211, 153, 0.3), rgba(14, 165, 233, 0.35)); border: 1px solid var(--line); }
+  .viewer-audio audio { width: min(520px, 100%); }
+  .viewer-doc { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 34px 18px; text-align: center; color: var(--muted); }
+  .viewer-doc .doc-ico { width: 104px; height: 104px; border-radius: 26px; display: grid; place-items: center; font-size: 44px; background: linear-gradient(135deg, rgba(56, 189, 248, 0.2), rgba(99, 102, 241, 0.28)); border: 1px solid var(--line); }
+  .viewer-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--line); }
+  .viewer-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+  .viewer-meta { padding: 0 14px 14px; color: var(--muted); font-size: 12px; }
+  .viewer-meta summary { cursor: pointer; color: #7dd3fc; font-weight: 700; padding: 4px 0; }
+  .meta-grid { display: grid; grid-template-columns: 1fr; gap: 4px; margin-top: 6px; }
+  .meta-row { display: flex; gap: 8px; }
+  .meta-row b { flex: 0 0 92px; color: #cbd5e1; font-weight: 700; }
+  .meta-row span { word-break: break-all; }
+
   footer { text-align: center; color: #6b7d9c; font-size: 12px; margin-top: 22px; line-height: 1.8; }
   footer a { color: #7dd3fc; text-decoration: none; }
 
   .toast {
-    position: fixed; left: 50%; bottom: 26px; transform: translate(-50%, 20px);
+    position: fixed; left: 50%; bottom: calc(var(--nav-h) + 24px); transform: translate(-50%, 20px);
     max-width: min(92vw, 520px);
     background: #0f1d36; border: 1px solid rgba(56, 189, 248, 0.4); color: #e0f2fe;
     padding: 11px 16px; border-radius: 13px; font-size: 13.5px; font-weight: 600;
     box-shadow: 0 16px 40px rgba(0,0,0,0.5); opacity: 0; pointer-events: none;
-    transition: opacity .2s, transform .2s; z-index: 50; text-align: center;
+    transition: opacity .2s, transform .2s; z-index: 80; text-align: center;
   }
   .toast.show { opacity: 1; transform: translate(-50%, 0); }
   .toast.error { border-color: rgba(248, 113, 113, 0.55); background: #2a1520; color: #fecaca; }
 
   @media (max-width: 760px) {
-    main { padding: 16px 12px 36px; }
+    main { padding: 14px 12px calc(96px + env(safe-area-inset-bottom)); }
     .grid2 { grid-template-columns: 1fr; }
     .stats { grid-template-columns: 1fr 1fr; gap: 10px; }
     .card { padding: 15px; border-radius: 16px; }
@@ -283,6 +436,18 @@
     .set-row select { width: 140px; }
     .login { padding: 19px; }
     .row { flex-direction: column; }
+    .g-grid { grid-template-columns: repeat(auto-fill, minmax(105px, 1fr)); gap: 9px; }
+    .g-thumb { border-radius: 13px; }
+    .g-name { font-size: 12px; }
+    .g-meta { font-size: 10px; }
+    .nav-btn { min-width: 68px; padding: 7px 10px; }
+    .viewer { padding: 0; align-items: flex-end; }
+    .viewer-card { width: 100%; max-height: 94vh; border-radius: 20px 20px 0 0; }
+    .viewer-body { max-height: 56vh; }
+    .viewer-body img.viewer-img, .viewer-body video.viewer-video { max-height: 56vh; }
+    .viewer-body iframe.pdf-frame { height: 56vh; }
+    .bottom-nav { bottom: calc(10px + env(safe-area-inset-bottom)); }
+    .toast { bottom: calc(var(--nav-h) + 20px); }
   }
 </style>
 </head>
@@ -298,7 +463,7 @@
       </div>
       <div>
         <h1>MTBackup</h1>
-        <p class="tag">MTProto • Telegram Cloud Backup</p>
+        <p class="tag">MTProto • Telegram Cloud Backup & Gallery</p>
       </div>
     </div>
     <span class="badge" id="versionBadge">v{{VERSION}}</span>
@@ -354,49 +519,106 @@
 
   <!-- ================= DASHBOARD ================= -->
   <section id="dashView" class="hidden">
-    <div class="card hero">
-      <div class="hero-top">
-        <div class="user-chip">
-          <div class="avatar" id="avatar">M</div>
-          <div>
-            <div class="user-name" id="userName">—</div>
-            <div class="user-sub" id="userSub">—</div>
+
+    <!-- HOME -->
+    <div id="tab-home" class="panel">
+      <div class="card hero">
+        <div class="hero-top">
+          <div class="user-chip">
+            <div class="avatar" id="avatar">M</div>
+            <div>
+              <div class="user-name" id="userName">—</div>
+              <div class="user-sub" id="userSub">—</div>
+            </div>
+          </div>
+          <div class="phase-pill" id="phasePill"><span class="dot"></span><span id="phaseText">সক্রিয়</span></div>
+        </div>
+        <div class="vault-row">
+          <div class="vault-info">
+            <div class="label">টেলিগ্রাম ক্লাউড ভল্ট</div>
+            <div class="vault-name" id="vaultName">—</div>
+            <div class="vault-device" id="vaultDevice">—</div>
+          </div>
+          <div class="hero-actions">
+            <a id="vaultLink" class="btn subtle hidden" target="_blank" rel="noopener">Telegram-এ খুলুন ↗</a>
+            <button id="backupNowBtn" class="btn primary">এখনই ব্যাকআপ করুন</button>
           </div>
         </div>
-        <div class="phase-pill" id="phasePill"><span class="dot"></span><span id="phaseText">সক্রিয়</span></div>
       </div>
-      <div class="vault-row">
-        <div class="vault-info">
-          <div class="label">টেলিগ্রাম ক্লাউড ভল্ট</div>
-          <div class="vault-name" id="vaultName">—</div>
-          <div class="vault-device" id="vaultDevice">—</div>
+
+      <div class="card progress-card hidden" id="progressCard">
+        <div class="progress-head">
+          <span id="progressTitle">ব্যাকআপ চলছে…</span>
+          <span id="progressPct"></span>
         </div>
-        <div class="hero-actions">
-          <a id="vaultLink" class="btn subtle hidden" target="_blank" rel="noopener">Telegram-এ খুলুন ↗</a>
-          <button id="backupNowBtn" class="btn primary">এখনই ব্যাকআপ করুন</button>
-          <button id="logoutBtn" class="btn ghost" title="লগআউট">লগআউট</button>
+        <div class="progress-bar" id="progressBar"><div class="progress-fill" id="progressFill"></div></div>
+        <div class="progress-file" id="progressFile"></div>
+        <div class="progress-meta" id="progressMeta"></div>
+      </div>
+
+      <div class="stats">
+        <div class="card stat"><div class="stat-icon">📦</div><div><div class="stat-num" id="statFiles">0</div><div class="stat-label">ব্যাকআপ করা ফাইল</div></div></div>
+        <div class="card stat"><div class="stat-icon">💾</div><div><div class="stat-num" id="statBytes">0 B</div><div class="stat-label">মোট ব্যাকআপ সাইজ</div></div></div>
+        <div class="card stat"><div class="stat-icon">⚡</div><div><div class="stat-num" id="statCycle">0</div><div class="stat-label">শেষ রাউন্ডে আপলোড</div></div></div>
+        <div class="card stat"><div class="stat-icon">🕒</div><div><div class="stat-num" id="statLast">কখনো না</div><div class="stat-label">শেষ ব্যাকআপ</div></div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h3>🖼️ সাম্প্রতিক ব্যাকআপ</h3><button class="link" type="button" data-goto="gallery">সব দেখুন →</button></div>
+        <div id="recentStrip" class="recent-strip"><div class="muted small">এখনো কোনো ব্যাকআপ নেই</div></div>
+      </div>
+
+      <div class="card logs-card">
+        <div class="card-head"><h3>📜 অ্যাক্টিভিটি লগ</h3><button class="link" id="refreshLogsBtn" type="button">রিফ্রেশ</button></div>
+        <div id="logBox" class="log-box"></div>
+      </div>
+    </div>
+
+    <!-- GALLERY -->
+    <div id="tab-gallery" class="panel hidden">
+      <div class="card gallery-head">
+        <div class="g-top">
+          <div>
+            <div class="label">গ্যালারি</div>
+            <div class="vault-name" id="gallerySummary">—</div>
+          </div>
+          <button id="galleryRefreshBtn" class="btn subtle tiny" type="button">রিফ্রেশ</button>
+        </div>
+        <div class="search-wrap">
+          <span class="search-ico">🔍</span>
+          <input id="gallerySearch" type="search" placeholder="ফাইলের নাম বা ফোল্ডার খুঁজুন…" autocomplete="off">
+        </div>
+        <div class="chips" id="galleryChips">
+          <button class="chip active" type="button" data-kind="all">সব <b id="cnt-all">0</b></button>
+          <button class="chip" type="button" data-kind="image">🖼️ ছবি <b id="cnt-image">0</b></button>
+          <button class="chip" type="button" data-kind="video">🎬 ভিডিও <b id="cnt-video">0</b></button>
+          <button class="chip" type="button" data-kind="audio">🎵 অডিও <b id="cnt-audio">0</b></button>
+          <button class="chip" type="button" data-kind="doc">📄 ডকুমেন্ট <b id="cnt-doc">0</b></button>
+        </div>
+        <div class="g-tools">
+          <select id="gallerySort" aria-label="সাজান">
+            <option value="taken">সাজান: তোলার তারিখ</option>
+            <option value="uploaded">সাজান: আপলোডের তারিখ</option>
+            <option value="name">সাজান: নাম</option>
+            <option value="size">সাজান: সাইজ</option>
+          </select>
+          <select id="galleryOrder" aria-label="ক্রম">
+            <option value="desc">নতুন আগে</option>
+            <option value="asc">পুরনো আগে</option>
+          </select>
         </div>
       </div>
-    </div>
-
-    <div class="card progress-card hidden" id="progressCard">
-      <div class="progress-head">
-        <span id="progressTitle">ব্যাকআপ চলছে…</span>
-        <span id="progressPct"></span>
+      <div id="galleryEmpty" class="card empty hidden">
+        <div class="big">🖼️</div>
+        <b id="galleryEmptyTitle">গ্যালারি খালি</b>
+        <span id="galleryEmptyText">ব্যাকআপ শুরু হলে এখানে সব ছবি, ভিডিও, অডিও ও ডকুমেন্ট দেখা যাবে।</span>
       </div>
-      <div class="progress-bar" id="progressBar"><div class="progress-fill" id="progressFill"></div></div>
-      <div class="progress-file" id="progressFile"></div>
-      <div class="progress-meta" id="progressMeta"></div>
+      <div id="galleryList" class="gallery-list"></div>
+      <div id="galleryMore" class="more-wrap hidden"><button id="galleryMoreBtn" class="btn subtle" type="button">আরও লোড করুন</button></div>
     </div>
 
-    <div class="stats">
-      <div class="card stat"><div class="stat-icon">📦</div><div><div class="stat-num" id="statFiles">0</div><div class="stat-label">ব্যাকআপ করা ফাইল</div></div></div>
-      <div class="card stat"><div class="stat-icon">💾</div><div><div class="stat-num" id="statBytes">0 B</div><div class="stat-label">মোট ব্যাকআপ সাইজ</div></div></div>
-      <div class="card stat"><div class="stat-icon">⚡</div><div><div class="stat-num" id="statCycle">0</div><div class="stat-label">শেষ রাউন্ডে আপলোড</div></div></div>
-      <div class="card stat"><div class="stat-icon">🕒</div><div><div class="stat-num" id="statLast">কখনো না</div><div class="stat-label">শেষ ব্যাকআপ</div></div></div>
-    </div>
-
-    <div class="grid2">
+    <!-- FOLDERS -->
+    <div id="tab-folders" class="panel hidden">
       <div class="card">
         <div class="card-head"><h3>📁 ব্যাকআপ ফোল্ডার</h3><span class="muted small" id="foldersCount"></span></div>
         <div id="foldersList" class="folder-list"></div>
@@ -404,9 +626,13 @@
           <input id="newFolderInput" type="text" placeholder="/storage/emulated/0/Documents" autocomplete="off">
           <button id="addFolderBtn" class="btn subtle" type="button">যোগ করুন</button>
         </div>
-        <p class="muted small" style="margin:0">ফোন বা কম্পিউটারের যেকোনো ফোল্ডারের পূর্ণ পথ যোগ করা যায়। প্রতিটি ফোল্ডার Telegram-এ আলাদা নামে সংরক্ষিত হয়।</p>
+        <div id="quickFolders" class="quick-chips"></div>
+        <p class="muted small" style="margin:0">ফোন বা কম্পিউটারের যেকোনো ফোল্ডারের পূর্ণ পথ যোগ করা যায়। প্রতিটি ফোল্ডারের ভেতরের সাব-ফোল্ডারসহ হুবহু গঠন বজায় রেখে (folders → sub-folders → ফাইল) Telegram-এ আপলোড হয়; ক্যাপশনে রিমোট পাথ থাকে <code>MTBackup/&lt;ডিভাইস&gt;/&lt;ফোল্ডার&gt;/...</code>।</p>
       </div>
+    </div>
 
+    <!-- SETTINGS -->
+    <div id="tab-settings" class="panel hidden">
       <div class="card" id="settingsCard">
         <div class="card-head"><h3>⚙️ সেটিংস</h3></div>
         <div class="set-row">
@@ -443,11 +669,18 @@
         </div>
         <div class="save-row"><button id="saveSettingsBtn" class="btn primary" type="button">সেটিংস সংরক্ষণ করুন</button></div>
       </div>
-    </div>
 
-    <div class="card logs-card">
-      <div class="card-head"><h3>📜 অ্যাক্টিভিটি লগ</h3><button class="link" id="refreshLogsBtn" type="button">রিফ্রেশ</button></div>
-      <div id="logBox" class="log-box"></div>
+      <div class="card">
+        <div class="card-head"><h3>ℹ️ অ্যাপ সম্পর্কে</h3><span class="badge" id="aboutVersion">v{{VERSION}}</span></div>
+        <div class="muted small" style="line-height: 1.9">
+          MTBackup — Telegram MTProto (user client) ক্লাউড ব্যাকআপ ও গ্যালারি।<br>
+          ফাইল সরাসরি আপনার নিজের Telegram ভল্টে যায় — মাঝখানে কোনো সার্ভার নেই।<br>
+          সেশন ও সেটিংস শুধু এই ডিভাইসে থাকে। লগআউট করলে সেশন মুছে যায়, ব্যাকআপ করা ফাইল Telegram-এ থেকে যায়।
+        </div>
+        <div class="save-row" style="justify-content: flex-start; gap: 8px">
+          <button id="logoutBtn" class="btn ghost" type="button">লগআউট</button>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -456,6 +689,35 @@
     <div><a href="https://github.com/sajjadhossan/mtbackup" target="_blank" rel="noopener">github.com/sajjadhossan/mtbackup</a></div>
   </footer>
 </main>
+
+<!-- Bottom navigation -->
+<nav id="bottomNav" class="bottom-nav hidden" aria-label="প্রধান মেনু">
+  <button class="nav-btn active" type="button" data-tab="home"><span class="nav-ico">🏠</span>হোম</button>
+  <button class="nav-btn" type="button" data-tab="gallery"><span class="nav-ico">🖼️</span>গ্যালারি</button>
+  <button class="nav-btn" type="button" data-tab="folders"><span class="nav-ico">📁</span>ফোল্ডার</button>
+  <button class="nav-btn" type="button" data-tab="settings"><span class="nav-ico">⚙️</span>সেটিংস</button>
+</nav>
+
+<!-- Gallery viewer -->
+<div id="viewer" class="viewer hidden" role="dialog" aria-modal="true">
+  <div class="viewer-card">
+    <div class="viewer-head">
+      <div class="viewer-title" id="viewerTitle">—</div>
+      <button class="v-close" id="viewerClose" type="button" aria-label="বন্ধ করুন">✕</button>
+    </div>
+    <div class="viewer-body" id="viewerBody"></div>
+    <div class="viewer-bar">
+      <button class="btn subtle tiny" id="viewerPrev" type="button">‹ আগের</button>
+      <div class="viewer-actions">
+        <button class="btn primary tiny" id="viewerOpen" type="button">খুলুন</button>
+        <a class="btn subtle tiny" id="viewerDownload" href="#" target="_blank" rel="noopener">ডাউনলোড</a>
+      </div>
+      <button class="btn subtle tiny" id="viewerNext" type="button">পরের ›</button>
+    </div>
+    <div class="viewer-meta" id="viewerMeta"></div>
+  </div>
+</div>
+
 <div id="toast" class="toast"></div>
 
 <script>
@@ -463,6 +725,9 @@
   'use strict';
   const $ = (id) => document.getElementById(id);
   const TOKEN = new URLSearchParams(location.search).get('token') || '';
+  const NATIVE = (typeof window.MTBackupNative !== 'undefined' && window.MTBackupNative) ? window.MTBackupNative : null;
+  let IS_ANDROID = false;
+  try { IS_ANDROID = !!(NATIVE && typeof NATIVE.platform === 'function' && NATIVE.platform() === 'android'); } catch (e) { IS_ANDROID = false; }
 
   let S = null;
   let forcePhone = false;
@@ -472,6 +737,9 @@
   let lastLogsKey = '';
   let logsInitialized = false;
   let timer = null;
+  let lastFilesCount = -1;
+  let reloadTimer = null;
+  let activeTab = 'home';
 
   function toast(msg, isError) {
     const t = $('toast');
@@ -559,6 +827,123 @@
     }
   }
 
+  function withTok(url, extra) {
+    const parts = [];
+    if (TOKEN) parts.push('token=' + encodeURIComponent(TOKEN));
+    if (extra) parts.push(extra);
+    return url + (parts.length ? '?' + parts.join('&') : '');
+  }
+
+  function thumbURL(item, bust) {
+    return withTok(item.thumb_url, bust ? ('t=' + Date.now()) : '');
+  }
+
+  function mediaURL(item, download) {
+    return withTok(item.media_url, download ? 'download=1' : '');
+  }
+
+  /* ---------------- Date helpers ---------------- */
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+
+  function dayKeyOfDate(d) {
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+  }
+
+  function epochToDate(sec) {
+    sec = Number(sec) || 0;
+    if (sec <= 0) return null;
+    return new Date(sec * 1000);
+  }
+
+  function isoToDate(iso) {
+    if (!iso) return null;
+    const d = new Date(iso);
+    return isNaN(d.getTime()) ? null : d;
+  }
+
+  function bnDate(d, withYear) {
+    if (!d) return '—';
+    const o = { day: 'numeric', month: 'short' };
+    if (withYear !== false) o.year = 'numeric';
+    return d.toLocaleDateString('bn-BD', o);
+  }
+
+  function bnTime(d) {
+    if (!d) return '';
+    return d.toLocaleTimeString('bn-BD', { hour: '2-digit', minute: '2-digit' });
+  }
+
+  function dayLabel(d) {
+    if (!d) return { title: 'অজানা তারিখ', sub: '' };
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const that = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    const diffDays = Math.round((today.getTime() - that.getTime()) / 86400000);
+    const full = d.toLocaleDateString('bn-BD', { day: 'numeric', month: 'long', year: 'numeric' });
+    if (diffDays === 0) return { title: 'আজ', sub: full };
+    if (diffDays === 1) return { title: 'গতকাল', sub: full };
+    return { title: d.toLocaleDateString('bn-BD', { weekday: 'long' }), sub: full };
+  }
+
+  function smartDay(sec) {
+    const d = epochToDate(sec);
+    if (!d) return '—';
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const that = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    const diffDays = Math.round((today.getTime() - that.getTime()) / 86400000);
+    if (diffDays === 0) return 'আজ';
+    if (diffDays === 1) return 'গতকাল';
+    return bnDate(d, d.getFullYear() !== now.getFullYear());
+  }
+
+  function smartUploaded(iso) {
+    const d = isoToDate(iso);
+    if (!d) return '—';
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const that = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    const diffDays = Math.round((today.getTime() - that.getTime()) / 86400000);
+    if (diffDays === 0) return 'আজ ' + bnTime(d);
+    if (diffDays === 1) return 'গতকাল ' + bnTime(d);
+    return bnDate(d, d.getFullYear() !== now.getFullYear());
+  }
+
+  function fullDate(d) {
+    if (!d) return '—';
+    return d.toLocaleDateString('bn-BD', { day: 'numeric', month: 'long', year: 'numeric' }) + ', ' + bnTime(d);
+  }
+
+  function extLabelOf(it) {
+    const e = (it.ext || '').toLowerCase();
+    if (e) return e.length <= 5 ? e.toUpperCase() : e.toUpperCase().slice(0, 5);
+    return (it.kind || 'file').toUpperCase();
+  }
+
+  function kindBadge(it) {
+    const ext = (it.ext || '').toLowerCase();
+    if (it.kind === 'video') return '▶ ভিডিও';
+    if (it.kind === 'audio') return '🎵 অডিও';
+    if (it.kind === 'image') return '';
+    if (ext === 'pdf') return 'PDF';
+    if (ext === 'xls' || ext === 'xlsx' || ext === 'csv') return '📊 ' + extLabelOf(it);
+    if (ext === 'doc' || ext === 'docx') return '📝 ' + extLabelOf(it);
+    if (ext === 'ppt' || ext === 'pptx') return '📽️ ' + extLabelOf(it);
+    return extLabelOf(it);
+  }
+
+  function docEmoji(it) {
+    const ext = (it.ext || '').toLowerCase();
+    if (ext === 'pdf') return '📕';
+    if (ext === 'xls' || ext === 'xlsx' || ext === 'csv' || ext === 'ods') return '📊';
+    if (ext === 'doc' || ext === 'docx' || ext === 'odt' || ext === 'rtf' || ext === 'txt' || ext === 'md') return '📝';
+    if (ext === 'ppt' || ext === 'pptx' || ext === 'odp') return '📽️';
+    if (ext === 'zip' || ext === 'rar' || ext === '7z' || ext === 'tar' || ext === 'gz') return '🗜️';
+    if (ext === 'apk') return '🤖';
+    if (ext === 'html' || ext === 'htm' || ext === 'json' || ext === 'xml' || ext === 'js' || ext === 'css') return '🌐';
+    return '📄';
+  }
+
   /* ---------------- Login rendering ---------------- */
   function renderLogin(s) {
     const step = s.auth_step || '';
@@ -587,7 +972,6 @@
       $('loginSub').textContent = 'আপনার ফোন নাম্বার দিন — Telegram অ্যাপে বা SMS-এ একটি কোড যাবে। কোড দিয়ে লগইন করলেই স্বয়ংক্রিয় ব্যাকআপ চালু হয়ে যাবে।';
     }
 
-    // API credentials placeholders
     if (!apiDirty && document.activeElement !== $('apiIdInput')) $('apiIdInput').value = s.api_id || '';
     $('apiHashInput').placeholder = s.api_hash_set ? 'সংরক্ষিত আছে (বদলাতে নতুন Hash লিখুন)' : 'API Hash';
 
@@ -603,6 +987,31 @@
     }
   }
 
+  /* ---------------- Tabs ---------------- */
+  function showTab(name) {
+    if (['home', 'gallery', 'folders', 'settings'].indexOf(name) < 0) name = 'home';
+    activeTab = name;
+    ['home', 'gallery', 'folders', 'settings'].forEach((t) => {
+      const panel = $('tab-' + t);
+      if (panel) panel.classList.toggle('hidden', t !== name);
+    });
+    document.querySelectorAll('.nav-btn').forEach((b) => {
+      b.classList.toggle('active', b.getAttribute('data-tab') === name);
+    });
+    try { history.replaceState(null, '', '#' + name); } catch (e) {}
+    if (name === 'gallery') {
+      if (!G.loaded) loadGallery(true);
+      else if (G.stale) loadGallery(true);
+    }
+  }
+
+  document.querySelectorAll('.nav-btn').forEach((b) => {
+    b.addEventListener('click', () => showTab(b.getAttribute('data-tab')));
+  });
+  document.querySelectorAll('[data-goto]').forEach((b) => {
+    b.addEventListener('click', () => showTab(b.getAttribute('data-goto')));
+  });
+
   /* ---------------- Dashboard rendering ---------------- */
   const phaseMap = {
     authorized: ['প্রস্তুত', ''],
@@ -612,6 +1021,25 @@
     connecting: ['সংযোগ হচ্ছে…', 'warn'],
     unauthorized: ['লগইন প্রয়োজন', 'warn']
   };
+
+  const QUICK_FOLDERS = [
+    '/storage/emulated/0/DCIM/Camera',
+    '/storage/emulated/0/Pictures',
+    '/storage/emulated/0/Download',
+    '/storage/emulated/0/Documents',
+    '/storage/emulated/0/Movies',
+    '/storage/emulated/0/Music',
+    '/storage/emulated/0/WhatsApp/Media'
+  ];
+
+  function renderQuickFolders(folders) {
+    const wrap = $('quickFolders');
+    if (!IS_ANDROID) { wrap.classList.add('hidden'); return; }
+    wrap.classList.remove('hidden');
+    wrap.innerHTML = QUICK_FOLDERS.filter((f) => folders.indexOf(f) < 0).map((f) =>
+      '<button type="button" class="quick-chip" data-quick="' + esc(f) + '">+ ' + esc(f.replace('/storage/emulated/0/', '')) + '</button>'
+    ).join('');
+  }
 
   function renderDash(s) {
     const u = s.user || {};
@@ -673,7 +1101,6 @@
     $('statLast').title = s.last_backup || '';
     $('statFiles').title = nextScanText(s.next_scan) || '';
 
-    // Folders
     const folders = s.folders || [];
     $('foldersCount').textContent = folders.length + ' টি ফোল্ডার';
     const fkey = JSON.stringify(folders);
@@ -682,9 +1109,9 @@
       $('foldersList').innerHTML = folders.length
         ? folders.map((f) => '<div class="folder-item"><span class="folder-path">' + esc(f) + '</span><button type="button" class="icon-btn" data-remove="' + esc(f) + '" title="সরান">✕</button></div>').join('')
         : '<div class="muted small">কোনো ফোল্ডার নেই — নিচে একটি ফোল্ডারের পথ যোগ করুন।</div>';
+      renderQuickFolders(folders);
     }
 
-    // Settings form (only when the user is not editing)
     const activeInSettings = $('settingsCard').contains(document.activeElement);
     if (!settingsDirty && !activeInSettings) {
       $('setAuto').checked = !!s.auto_backup;
@@ -696,6 +1123,20 @@
       $('setMax').value = s.max_file_mb || 1900;
       $('setDevice').value = s.device_name || '';
     }
+
+    if ((s.backed_up_files || 0) !== lastFilesCount) {
+      lastFilesCount = s.backed_up_files || 0;
+      G.stale = true;
+      scheduleDataReload();
+    }
+  }
+
+  function scheduleDataReload() {
+    clearTimeout(reloadTimer);
+    reloadTimer = setTimeout(() => {
+      loadRecent();
+      if (G.loaded && activeTab === 'gallery' && $('viewer').classList.contains('hidden')) loadGallery(true);
+    }, 900);
   }
 
   function renderLogs(logs) {
@@ -716,17 +1157,34 @@
   }
 
   function render(s) {
+    const wasAuthorized = !!(S && S.authorized);
     S = s;
-    $('versionBadge').textContent = 'v' + String(s.version || '').replace(/^v/, '');
-    $('footVersion').textContent = 'v' + String(s.version || '').replace(/^v/, '');
+    const ver = 'v' + String(s.version || '').replace(/^v/, '');
+    $('versionBadge').textContent = ver;
+    $('footVersion').textContent = ver;
+    $('aboutVersion').textContent = ver;
     if (!s.authorized) {
       $('dashView').classList.add('hidden');
+      $('bottomNav').classList.add('hidden');
       $('loginView').classList.remove('hidden');
+      closeViewer();
       renderLogin(s);
     } else {
+      if (!wasAuthorized) {
+        // First transition to authorized: reset gallery state and load recent items.
+        G.loaded = false;
+        G.stale = true;
+        G.items = [];
+        G.counts = {};
+        G.lastGroupKey = '';
+        $('galleryList').innerHTML = '';
+        $('galleryEmpty').classList.add('hidden');
+        loadRecent();
+      }
       forcePhone = false;
       $('loginView').classList.add('hidden');
       $('dashView').classList.remove('hidden');
+      $('bottomNav').classList.remove('hidden');
       renderDash(s);
     }
     renderLogs(s.logs);
@@ -737,7 +1195,6 @@
       const s = await api('/api/status');
       render(s);
     } catch (e) {
-      // Keep the last UI; show a subtle error only once in a while.
       if (!refresh._warned) {
         refresh._warned = true;
         toast(e.message || 'সংযোগ সমস্যা', true);
@@ -745,6 +1202,492 @@
       }
     }
   }
+
+  /* ---------------- Gallery ---------------- */
+  const G = {
+    items: [], total: 0, counts: {}, offset: 0, limit: 48, hasMore: false,
+    kind: 'all', sort: 'taken', order: 'desc', q: '', loading: false, seq: 0,
+    loaded: false, stale: false, lastGroupKey: ''
+  };
+  const ITEMS = {};
+
+  function remember(items) {
+    for (const it of items) ITEMS[it.id] = it;
+  }
+
+  function galleryQuery(offset) {
+    const p = ['limit=' + G.limit, 'offset=' + offset, 'kind=' + encodeURIComponent(G.kind),
+      'sort=' + encodeURIComponent(G.sort), 'order=' + encodeURIComponent(G.order)];
+    if (G.q) p.push('q=' + encodeURIComponent(G.q));
+    return '/api/gallery?' + p.join('&');
+  }
+
+  async function loadGallery(reset) {
+    if (!S || !S.authorized) return;
+    if (G.loading && !reset) return;
+    const seq = ++G.seq;
+    G.loading = true;
+    if (reset) {
+      G.offset = 0;
+      G.items = [];
+      G.lastGroupKey = '';
+      $('galleryList').innerHTML = '';
+    }
+    try {
+      const res = await api(galleryQuery(reset ? 0 : G.offset));
+      if (seq !== G.seq) return;
+      G.counts = res.counts || {};
+      G.total = res.total || 0;
+      G.hasMore = !!res.has_more;
+      const items = res.items || [];
+      remember(items);
+      if (reset) G.items = items.slice(); else G.items = G.items.concat(items);
+      G.offset = G.items.length;
+      G.loaded = true;
+      G.stale = false;
+      renderCounts();
+      appendGallery(items, reset);
+    } catch (e) {
+      if (seq === G.seq) toast(e.message || 'গ্যালারি লোড ব্যর্থ', true);
+    } finally {
+      if (seq === G.seq) {
+        G.loading = false;
+        $('galleryMore').classList.toggle('hidden', !G.hasMore);
+      }
+    }
+  }
+
+  function renderCounts() {
+    const c = G.counts || {};
+    $('cnt-all').textContent = (c.all || 0).toLocaleString('bn-BD');
+    $('cnt-image').textContent = (c.image || 0).toLocaleString('bn-BD');
+    $('cnt-video').textContent = (c.video || 0).toLocaleString('bn-BD');
+    $('cnt-audio').textContent = (c.audio || 0).toLocaleString('bn-BD');
+    $('cnt-doc').textContent = (c.doc || 0).toLocaleString('bn-BD');
+    $('gallerySummary').textContent = (c.all || 0).toLocaleString('bn-BD') + ' টি ফাইল' + (c.bytes ? ' • ' + fmtBytes(c.bytes) : '');
+  }
+
+  function groupInfo(it) {
+    if (G.sort === 'taken') {
+      const d = epochToDate(it.taken_at);
+      return { key: d ? dayKeyOfDate(d) : 'unknown', date: d, byUpload: false };
+    }
+    if (G.sort === 'uploaded') {
+      const d = isoToDate(it.uploaded_at);
+      return { key: d ? dayKeyOfDate(d) : 'unknown', date: d, byUpload: true };
+    }
+    return { key: 'all', date: null, byUpload: false };
+  }
+
+  function cardHTML(it) {
+    const isImg = it.kind === 'image';
+    const ext = (it.ext || '').toLowerCase();
+    const hasThumb = !!it.has_thumb;
+    const needsPlaceholder = !hasThumb && !isImg;
+    const label = kindBadge(it);
+    let inner = '';
+    if (!needsPlaceholder) {
+      inner = '<img loading="lazy" decoding="async" alt="" src="' + esc(thumbURL(it, false)) + '" onerror="this.parentNode.classList.add(\'noimg\');this.remove()">';
+    }
+    const badge = label ? '<span class="g-badge' + ((it.kind === 'video' || ext === 'pdf') && !hasThumb && !isImg ? ' thumb-loading' : '') + '">' + esc(label) + '</span>' : '';
+    const taken = smartDay(it.taken_at);
+    const up = smartUploaded(it.uploaded_at);
+    return '<article class="g-item" data-id="' + esc(it.id) + '">' +
+      '<button type="button" class="g-thumb' + (needsPlaceholder ? ' noimg' : '') + '" data-open="' + esc(it.id) + '" data-ext="' + esc(extLabelOf(it)) + '" data-kind="' + esc(it.kind) + '" aria-label="' + esc(it.name) + '">' + inner + badge + '</button>' +
+      '<div class="g-info">' +
+        '<div class="g-name" title="' + esc(it.name) + '">' + esc(it.name) + '</div>' +
+        '<div class="g-meta"><span title="তোলা/সর্বশেষ পরিবর্তনের তারিখ">🗓 ' + esc(taken) + '</span><span title="Telegram-এ আপলোডের তারিখ">☁ আপলোড: ' + esc(up) + '</span></div>' +
+      '</div></article>';
+  }
+
+  function appendGallery(items, reset) {
+    const list = $('galleryList');
+    const empty = $('galleryEmpty');
+    if (reset) {
+      list.innerHTML = '';
+      $('galleryEmpty').classList.toggle('hidden', items.length > 0);
+      if (!items.length) {
+        const searching = !!G.q || G.kind !== 'all';
+        $('galleryEmptyTitle').textContent = searching ? 'কিছু পাওয়া যায়নি' : 'গ্যালারি খালি';
+        $('galleryEmptyText').textContent = searching
+          ? 'অন্য কিছু লিখে খুঁজুন বা ফিল্টার বদলান।'
+          : 'ব্যাকআপ শুরু হলে এখানে সব ছবি, ভিডিও, অডিও ও ডকুমেন্ট দেখা যাবে।';
+      }
+    } else {
+      empty.classList.add('hidden');
+    }
+    if (!items.length) return;
+
+    let curSection = reset ? null : list.lastElementChild;
+    let curGrid = null;
+    let curKey = G.lastGroupKey;
+    let frag = document.createDocumentFragment();
+    const flush = () => { if (frag.childNodes.length) { list.appendChild(frag); frag = document.createDocumentFragment(); } };
+
+    for (const it of items) {
+      const gi = groupInfo(it);
+      if (gi.key !== curKey || !curGrid) {
+        curKey = gi.key;
+        // New day section
+        const section = document.createElement('section');
+        section.className = 'g-day';
+        section.setAttribute('data-day', gi.key);
+        let title, sub;
+        if (gi.key === 'all') { title = 'সব ফাইল'; sub = ''; }
+        else { const dl = dayLabel(gi.date); title = dl.title; sub = dl.sub; }
+        section.innerHTML = '<div class="g-day-head"><div><span class="g-day-title">' + esc(title) + '</span><span class="g-day-date">' + esc(sub) + '</span></div><span class="g-day-count"></span></div><div class="g-grid"></div>';
+        frag.appendChild(section);
+        curGrid = section.querySelector('.g-grid');
+        curSection = section;
+        curGrid._count = 0;
+      }
+      if (curGrid) {
+        curGrid.insertAdjacentHTML('beforeend', cardHTML(it));
+        curGrid._count = (curGrid._count || 0) + 1;
+        const cnt = curSection.querySelector('.g-day-count');
+        if (cnt) cnt.textContent = curGrid._count.toLocaleString('bn-BD') + ' টি';
+      }
+      enqueueThumb(it);
+    }
+    flush();
+    G.lastGroupKey = curKey;
+
+    // Cards that need browser/native generated thumbnails: attach data to DOM node
+    // (handled lazily by enqueueThumb in the next tick after insertion).
+  }
+
+  // Replace a placeholder with an <img> once a thumbnail has been generated.
+  function replaceThumb(id) {
+    const it = ITEMS[id];
+    if (!it) return;
+    const btn = document.querySelector('.g-thumb[data-open="' + id + '"]');
+    if (!btn) return;
+    btn.classList.remove('noimg');
+    let img = btn.querySelector('img');
+    if (!img) {
+      img = document.createElement('img');
+      img.loading = 'lazy';
+      img.decoding = 'async';
+      img.alt = '';
+      btn.insertBefore(img, btn.firstChild);
+    }
+    img.src = thumbURL(it, true);
+    const badge = btn.querySelector('.g-badge');
+    if (badge) badge.classList.remove('thumb-loading');
+  }
+
+  /* ---------------- Thumbnail worker (video frame + PDF page 1) ---------------- */
+  const thumbQueue = [];
+  let thumbBusy = false;
+
+  function enqueueThumb(it) {
+    if (!it || it.has_thumb || it._queued) return;
+    const ext = (it.ext || '').toLowerCase();
+    if (it.kind !== 'video' && ext !== 'pdf') return;
+    // Only local files can be read by the browser/native thumbnailer without
+    // downloading the whole file from Telegram first.
+    if (!it.has_local) return;
+    if (ext === 'pdf' && !(IS_ANDROID && NATIVE && typeof NATIVE.pdfThumb === 'function')) return;
+    it._queued = true;
+    thumbQueue.push(it);
+    pumpThumbs();
+  }
+
+  async function pumpThumbs() {
+    if (thumbBusy) return;
+    thumbBusy = true;
+    while (thumbQueue.length) {
+      const it = thumbQueue.shift();
+      try {
+        const ext = (it.ext || '').toLowerCase();
+        let blob = null;
+        if (it.kind === 'video') blob = await videoThumbBlob(it);
+        else if (ext === 'pdf') blob = pdfThumbBlob(it);
+        if (blob && blob.size > 64) {
+          await uploadThumb(it.id, blob);
+          it.has_thumb = true;
+          replaceThumb(it.id);
+        }
+      } catch (e) {
+        it._queued = false;
+      }
+      // Yield to the UI thread between jobs.
+      await new Promise((r) => setTimeout(r, 80));
+    }
+    thumbBusy = false;
+  }
+
+  async function uploadThumb(id, blob) {
+    const headers = { 'Content-Type': blob.type || 'image/jpeg' };
+    if (TOKEN) headers['X-Token'] = TOKEN;
+    const res = await fetch(withTok('/api/thumb/' + id), { method: 'POST', headers: headers, body: blob });
+    if (!res.ok) throw new Error('thumb upload failed');
+  }
+
+  function videoThumbBlob(it) {
+    return new Promise((resolve) => {
+      let settled = false;
+      const v = document.createElement('video');
+      v.preload = 'metadata';
+      v.muted = true;
+      v.playsInline = true;
+      v.setAttribute('playsinline', '');
+      v.crossOrigin = 'anonymous';
+      const finish = (blob) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        try { v.removeAttribute('src'); v.load(); } catch (e) {}
+        resolve(blob || null);
+      };
+      const timer = setTimeout(() => finish(null), 15000);
+      const capture = () => {
+        try {
+          const vw = v.videoWidth || 0, vh = v.videoHeight || 0;
+          if (!vw || !vh) { finish(null); return; }
+          const w = 360, h = Math.max(1, Math.round(w * vh / vw));
+          const c = document.createElement('canvas');
+          c.width = w; c.height = h;
+          const ctx = c.getContext('2d');
+          ctx.drawImage(v, 0, 0, w, h);
+          c.toBlob((b) => finish(b), 'image/jpeg', 0.78);
+        } catch (e) { finish(null); }
+      };
+      v.onloadeddata = () => {
+        try {
+          const d = isFinite(v.duration) && v.duration > 0 ? v.duration : 0;
+          v.currentTime = d > 4 ? Math.min(1.5, d / 4) : 0.1;
+        } catch (e) { capture(); }
+      };
+      v.onseeked = capture;
+      v.onerror = () => finish(null);
+      v.src = mediaURL(it, false) + '#t=0.1';
+    });
+  }
+
+  function dataUrlToBlob(dataUrl) {
+    const comma = dataUrl.indexOf('base64,');
+    if (comma < 0) return null;
+    const bin = atob(dataUrl.slice(comma + 7));
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new Blob([bytes], { type: 'image/jpeg' });
+  }
+
+  function pdfThumbBlob(it) {
+    try {
+      if (!isNativePdfAvailable()) return null;
+      const dataUrl = NATIVE.pdfThumb(it.path, 420);
+      if (!dataUrl || typeof dataUrl !== 'string' || dataUrl.indexOf('base64,') < 0) return null;
+      return dataUrlToBlob(dataUrl);
+    } catch (e) { return null; }
+  }
+
+  function isNativePdfAvailable() {
+    return !!(IS_ANDROID && NATIVE && typeof NATIVE.pdfThumb === 'function');
+  }
+
+  /* ---------------- Recent strip ---------------- */
+  async function loadRecent() {
+    if (!S || !S.authorized) return;
+    try {
+      const res = await api('/api/gallery?sort=uploaded&order=desc&limit=12&kind=all');
+      const items = res.items || [];
+      remember(items);
+      const strip = $('recentStrip');
+      if (!items.length) {
+        strip.innerHTML = '<div class="muted small">এখনো কোনো ব্যাকআপ নেই — ফাইল আপলোড হলে এখানে দেখা যাবে।</div>';
+        return;
+      }
+      strip.innerHTML = items.map((it) => {
+        const showImg = it.has_thumb || it.kind === 'image';
+        const thumb = showImg
+          ? '<img loading="lazy" decoding="async" alt="" src="' + esc(thumbURL(it, false)) + '" onerror="this.remove()">'
+          : '<span>' + (it.kind === 'video' ? '🎬' : it.kind === 'audio' ? '🎵' : docEmoji(it)) + '</span>';
+        return '<button type="button" class="recent-item" data-recent="' + esc(it.id) + '">' +
+          '<div class="recent-thumb">' + thumb + '</div>' +
+          '<div class="recent-name">' + esc(it.name) + '</div></button>';
+      }).join('');
+    } catch (e) { /* non-fatal */ }
+  }
+
+  /* ---------------- Viewer ---------------- */
+  let viewerList = [];
+  let viewerIndex = -1;
+  let viewerInHistory = false;
+
+  function openViewerById(id, list) {
+    const src = list && list.length ? list : G.items;
+    let idx = -1;
+    for (let i = 0; i < src.length; i++) if (src[i].id === id) { idx = i; break; }
+    if (idx < 0) {
+      // Item may come from recent strip while the gallery list is filtered.
+      for (const k in ITEMS) { if (k === id) { viewerList = [ITEMS[k]]; idx = 0; break; } }
+    } else {
+      viewerList = src;
+    }
+    if (idx < 0) return;
+    viewerIndex = idx;
+    if (!viewerInHistory) {
+      // Push a history entry so the Android back button closes the viewer first.
+      try { history.pushState({ mtViewer: 1 }, ''); viewerInHistory = true; } catch (e) {}
+    }
+    $('viewer').classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+    renderViewer();
+  }
+
+  function closeViewer(fromPop) {
+    const v = $('viewer');
+    if (v && !v.classList.contains('hidden')) {
+      v.classList.add('hidden');
+      $('viewerBody').innerHTML = '';
+      document.body.style.overflow = '';
+      viewerIndex = -1;
+    }
+    if (!fromPop && viewerInHistory) {
+      viewerInHistory = false;
+      try { history.back(); } catch (e) {}
+    } else {
+      viewerInHistory = false;
+    }
+  }
+
+  window.addEventListener('popstate', () => {
+    if (viewerInHistory) closeViewer(true);
+  });
+
+  function renderViewer() {
+    const it = viewerList[viewerIndex];
+    if (!it) { closeViewer(); return; }
+    $('viewerTitle').textContent = it.name;
+    const body = $('viewerBody');
+    const ext = (it.ext || '').toLowerCase();
+    const mURL = mediaURL(it, false);
+    const dURL = mediaURL(it, true);
+    let showOpen = false;
+    let html = '';
+
+    if (it.kind === 'image') {
+      html = '<img class="viewer-img" src="' + esc(mURL) + '" alt="' + esc(it.name) + '">';
+    } else if (it.kind === 'video') {
+      html = '<video class="viewer-video" controls autoplay playsinline preload="metadata" src="' + esc(mURL) + '"></video>';
+    } else if (it.kind === 'audio') {
+      html = '<div class="viewer-audio"><div class="art">🎵</div><audio controls autoplay preload="metadata" src="' + esc(mURL) + '"></audio></div>';
+    } else if (ext === 'pdf') {
+      if (IS_ANDROID) {
+        html = '<div class="viewer-doc"><div class="doc-ico">📕</div><b>' + esc(it.name) + '</b><span>PDF ডকুমেন্ট — “খুলুন” চাপলে ডিফল্ট PDF অ্যাপে খুলবে, অথবা ডাউনলোড করুন।</span></div>';
+        showOpen = !!it.has_local;
+      } else {
+        html = '<iframe class="pdf-frame" src="' + esc(mURL) + '#view=FitH" title="PDF"></iframe>';
+      }
+    } else if (it.kind === 'doc' && /^(txt|md|log|csv|json)$/.test(ext) && !IS_ANDROID) {
+      html = '<iframe class="pdf-frame" style="background:#0b1426" src="' + esc(mURL) + '" title="' + esc(it.name) + '"></iframe>';
+    } else {
+      html = '<div class="viewer-doc"><div class="doc-ico">' + docEmoji(it) + '</div><b>' + esc(it.name) + '</b><span>' + esc(extLabelOf(it)) + ' ফাইল • ' + fmtBytes(it.size) + (IS_ANDROID ? ' — “খুলুন” চাপলে উপযুক্ত অ্যাপে খুলবে।' : ' — ডাউনলোড করে দেখুন।') + '</span></div>';
+      showOpen = IS_ANDROID && !!it.has_local;
+    }
+    body.innerHTML = html;
+
+    const dl = $('viewerDownload');
+    dl.href = dURL;
+    dl.setAttribute('download', it.name);
+
+    const openBtn = $('viewerOpen');
+    openBtn.classList.toggle('hidden', !showOpen);
+    openBtn.onclick = () => {
+      if (!showOpen) return;
+      let ok = false;
+      try { ok = NATIVE.openFile(it.path, it.name, it.mime || 'application/octet-stream'); } catch (e) { ok = false; }
+      if (!ok) toast('ফাইলটি খোলা যায়নি — ফাইলটি ডিভাইসে আছে কিনা দেখুন', true);
+    };
+
+    const d = epochToDate(it.taken_at);
+    const up = isoToDate(it.uploaded_at);
+    $('viewerMeta').innerHTML = '<details open><summary>বিস্তারিত তথ্য</summary><div class="meta-grid">' +
+      '<div class="meta-row"><b>সাইজ</b><span>' + esc(fmtBytes(it.size)) + (it.width ? ' • ' + it.width + '×' + it.height : '') + '</span></div>' +
+      '<div class="meta-row"><b>তোলা/পরিবর্তন</b><span>' + esc(fullDate(d)) + '</span></div>' +
+      '<div class="meta-row"><b>আপলোড</b><span>' + esc(fullDate(up)) + ' (' + esc(relTime(it.uploaded_at)) + ')</span></div>' +
+      '<div class="meta-row"><b>রিমোট পাথ</b><span>' + esc(it.remote_path || '—') + '</span></div>' +
+      '<div class="meta-row"><b>ডিভাইস পাথ</b><span>' + esc(it.path) + '</span></div>' +
+      '<div class="meta-row"><b>ধরন</b><span>' + esc(it.mime || it.kind) + '</span></div>' +
+      '<div class="meta-row"><b>ডিভাইসে আছে?</b><span>' + (it.has_local ? 'হ্যাঁ' : 'না — Telegram থেকে স্ট্রিম/ডাউনলোড হবে') + '</span></div>' +
+      '<div class="meta-row"><b>Telegram Msg</b><span>#' + esc(String(it.msg_id || '—')) + '</span></div>' +
+      '</div></details>';
+
+    const prev = $('viewerPrev'), next = $('viewerNext');
+    prev.disabled = viewerIndex <= 0;
+    next.disabled = viewerIndex >= viewerList.length - 1;
+    prev.style.visibility = viewerList.length > 1 ? 'visible' : 'hidden';
+    next.style.visibility = viewerList.length > 1 ? 'visible' : 'hidden';
+  }
+
+  $('viewerClose').addEventListener('click', closeViewer);
+  $('viewer').addEventListener('click', (ev) => { if (ev.target === $('viewer')) closeViewer(); });
+  $('viewerPrev').addEventListener('click', () => { if (viewerIndex > 0) { viewerIndex--; renderViewer(); } });
+  $('viewerNext').addEventListener('click', () => { if (viewerIndex < viewerList.length - 1) { viewerIndex++; renderViewer(); } });
+  document.addEventListener('keydown', (ev) => {
+    if ($('viewer').classList.contains('hidden')) return;
+    if (ev.key === 'Escape') closeViewer();
+    else if (ev.key === 'ArrowLeft' && viewerIndex > 0) { viewerIndex--; renderViewer(); }
+    else if (ev.key === 'ArrowRight' && viewerIndex < viewerList.length - 1) { viewerIndex++; renderViewer(); }
+  });
+
+  /* ---------------- Gallery events ---------------- */
+  $('galleryChips').addEventListener('click', (ev) => {
+    const chip = ev.target.closest('.chip');
+    if (!chip) return;
+    const kind = chip.getAttribute('data-kind');
+    if (kind === G.kind) return;
+    G.kind = kind;
+    document.querySelectorAll('#galleryChips .chip').forEach((c) => c.classList.toggle('active', c === chip));
+    loadGallery(true);
+  });
+
+  let searchTimer = null;
+  $('gallerySearch').addEventListener('input', () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => {
+      G.q = $('gallerySearch').value.trim();
+      loadGallery(true);
+    }, 320);
+  });
+
+  $('gallerySort').addEventListener('change', () => { G.sort = $('gallerySort').value; loadGallery(true); });
+  $('galleryOrder').addEventListener('change', () => { G.order = $('galleryOrder').value; loadGallery(true); });
+  $('galleryRefreshBtn').addEventListener('click', () => { loadGallery(true); loadRecent(); toast('গ্যালারি রিফ্রেশ হচ্ছে…'); });
+  $('galleryMoreBtn').addEventListener('click', () => loadGallery(false));
+
+  $('galleryList').addEventListener('click', (ev) => {
+    const btn = ev.target.closest('[data-open]');
+    if (!btn) return;
+    openViewerById(btn.getAttribute('data-open'), G.items);
+  });
+
+  $('recentStrip').addEventListener('click', (ev) => {
+    const btn = ev.target.closest('[data-recent]');
+    if (!btn) return;
+    const id = btn.getAttribute('data-recent');
+    const list = Object.keys(ITEMS).length ? null : null;
+    openViewerById(id, null);
+    // For recent items not in the current gallery filter, fall back to a single-item viewer list.
+    if (viewerIndex >= 0 && viewerList[viewerIndex] && viewerList[viewerIndex].id !== id) {
+      viewerList = [ITEMS[id]]; viewerIndex = 0; renderViewer();
+    }
+  });
+
+  // Infinite scroll: load the next chunk when nearing the bottom of the gallery.
+  let scrollTick = false;
+  window.addEventListener('scroll', () => {
+    if (scrollTick) return;
+    scrollTick = true;
+    requestAnimationFrame(() => {
+      scrollTick = false;
+      if (activeTab !== 'gallery' || !G.hasMore || G.loading) return;
+      const nearBottom = window.innerHeight + window.scrollY > document.documentElement.scrollHeight - 700;
+      if (nearBottom) loadGallery(false);
+    });
+  }, { passive: true });
 
   /* ---------------- Login actions ---------------- */
   $('phoneForm').addEventListener('submit', async (ev) => {
@@ -881,29 +1824,45 @@
       toast('লগআউট সম্পন্ন হয়েছে');
       lastFoldersKey = '';
       settingsDirty = false;
+      G.loaded = false; G.stale = true; G.items = []; G.counts = {};
+      viewerList = []; viewerIndex = -1;
+      closeViewer();
+      showTab('home');
       await refresh();
     } catch (e) { toast(e.message, true); }
   });
+
+  async function addFolderPath(val) {
+    if (!S) return false;
+    val = String(val || '').trim();
+    if (!val) { toast('ফোল্ডারের পথ লিখুন', true); return false; }
+    if ((S.folders || []).indexOf(val) >= 0) { toast('এই ফোল্ডারটি আগেই যোগ করা আছে', true); return false; }
+    const res = await api('/api/folders', { folders: (S.folders || []).concat([val]) });
+    toast('ফোল্ডার যোগ হয়েছে — ব্যাকআপ শুরু হচ্ছে');
+    if (res.status) render(res.status);
+    await refresh();
+    return true;
+  }
 
   $('addFolderBtn').addEventListener('click', async () => {
     const inp = $('newFolderInput');
     const val = inp.value.trim();
     if (!val) { toast('ফোল্ডারের পথ লিখুন', true); return; }
-    if (!S) return;
-    if ((S.folders || []).indexOf(val) >= 0) { toast('এই ফোল্ডারটি আগেই যোগ করা আছে', true); return; }
     const btn = $('addFolderBtn');
     setBusy(btn, true, 'যোগ হচ্ছে…');
     try {
-      const res = await api('/api/folders', { folders: (S.folders || []).concat([val]) });
-      inp.value = '';
-      toast('ফোল্ডার যোগ হয়েছে');
-      if (res.status) render(res.status);
-      await refresh();
+      if (await addFolderPath(val)) inp.value = '';
     } catch (e) {
       toast(e.message, true);
     } finally {
       setBusy(btn, false);
     }
+  });
+
+  $('quickFolders').addEventListener('click', async (ev) => {
+    const chip = ev.target.closest('[data-quick]');
+    if (!chip) return;
+    try { await addFolderPath(chip.getAttribute('data-quick')); } catch (e) { toast(e.message, true); }
   });
 
   $('foldersList').addEventListener('click', async (ev) => {
@@ -961,7 +1920,14 @@
   $('refreshLogsBtn').addEventListener('click', () => { refresh(); });
 
   /* ---------------- Boot ---------------- */
-  refresh();
+  try {
+    const h = (location.hash || '').replace('#', '');
+    if (['home', 'gallery', 'folders', 'settings'].indexOf(h) >= 0) activeTab = h;
+  } catch (e) {}
+  refresh().then(() => {
+    if (activeTab !== 'home' && S && S.authorized) showTab(activeTab);
+    if (S && S.authorized) loadRecent();
+  });
   timer = setInterval(() => {
     if (!document.hidden) refresh();
   }, 1500);

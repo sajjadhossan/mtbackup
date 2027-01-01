@@ -7,15 +7,23 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.Color
+import android.graphics.pdf.PdfRenderer
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.os.Handler
 import android.os.Looper
+import android.os.ParcelFileDescriptor
 import android.os.PowerManager
 import android.provider.Settings
+import android.util.Base64
+import android.util.Log
 import android.view.View
+import android.webkit.JavascriptInterface
+import android.webkit.MimeTypeMap
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
@@ -29,7 +37,10 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import androidx.core.content.edit
+import java.io.ByteArrayOutputStream
+import java.io.File
 
 class MainActivity : AppCompatActivity() {
 
@@ -141,6 +152,19 @@ class MainActivity : AppCompatActivity() {
         webView.settings.mediaPlaybackRequiresUserGesture = false
         webView.setBackgroundColor(0xFF070D1A.toInt())
         webView.webChromeClient = WebChromeClient()
+        webView.addJavascriptInterface(NativeBridge(), "MTBackupNative")
+        webView.setDownloadListener { url, _, _, mimetype, _ ->
+            try {
+                val uri = Uri.parse(url)
+                val intent = Intent(Intent.ACTION_VIEW).apply {
+                    setDataAndType(uri, mimetype ?: "*/*")
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                startActivity(intent)
+            } catch (e: Exception) {
+                toast("ডাউনলোড শুরু করা যায়নি")
+            }
+        }
         webView.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 val uri = request.url
@@ -343,5 +367,75 @@ class MainActivity : AppCompatActivity() {
 
     private fun toast(message: String) {
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+    }
+
+    /**
+     * Bridge exposed to the embedded dashboard as window.MTBackupNative.
+     * Runs on the WebView JavaBridge thread (not the UI thread).
+     */
+    inner class NativeBridge {
+        @JavascriptInterface
+        fun platform(): String = "android"
+
+        /** Renders page 1 of a local PDF as a JPEG data URL for gallery thumbnails. */
+        @JavascriptInterface
+        fun pdfThumb(path: String, widthPx: Int): String {
+            return try {
+                val file = File(path)
+                if (!file.exists() || !file.canRead()) return ""
+                val target = if (widthPx in 120..1024) widthPx else 420
+                val pfd = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
+                try {
+                    val renderer = PdfRenderer(pfd)
+                    try {
+                        if (renderer.pageCount <= 0) return ""
+                        val page = renderer.openPage(0)
+                        try {
+                            val w = target
+                            val h = maxOf(1, (w.toFloat() * page.height / page.width).toInt())
+                            val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+                            bmp.eraseColor(Color.WHITE)
+                            page.render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                            val out = ByteArrayOutputStream()
+                            bmp.compress(Bitmap.CompressFormat.JPEG, 80, out)
+                            bmp.recycle()
+                            "data:image/jpeg;base64," + Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
+                        } finally {
+                            page.close()
+                        }
+                    } finally {
+                        renderer.close()
+                    }
+                } finally {
+                    pfd.close()
+                }
+            } catch (e: Throwable) {
+                Log.w(EngineService.TAG, "pdfThumb failed: ${e.message}")
+                ""
+            }
+        }
+
+        /** Opens a local file with the appropriate system app via FileProvider. */
+        @JavascriptInterface
+        fun openFile(path: String, name: String, mime: String): Boolean {
+            return try {
+                val file = File(path)
+                if (!file.exists() || !file.canRead()) return false
+                val uri = FileProvider.getUriForFile(this@MainActivity, "$packageName.fileprovider", file)
+                val type = when {
+                    !mime.isNullOrBlank() && mime != "application/octet-stream" -> mime
+                    else -> MimeTypeMap.getSingleton().getMimeTypeFromExtension(file.extension.lowercase()) ?: "*/*"
+                }
+                val intent = Intent(Intent.ACTION_VIEW).apply {
+                    setDataAndType(uri, type)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                startActivity(Intent.createChooser(intent, name).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                true
+            } catch (e: Exception) {
+                Log.w(EngineService.TAG, "openFile failed: ${e.message}")
+                false
+            }
+        }
     }
 }

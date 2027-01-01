@@ -33,6 +33,9 @@ func newServer(m *Manager, token string) http.Handler {
 	mux.HandleFunc("/api/backup/now", s.requireToken(s.handleBackupNow))
 	mux.HandleFunc("/api/netstate", s.requireToken(s.handleNetState))
 	mux.HandleFunc("/api/logs", s.requireToken(s.handleLogs))
+	mux.HandleFunc("/api/gallery", s.requireToken(s.handleGallery))
+	mux.HandleFunc("/api/thumb/", s.requireToken(s.handleThumb))
+	mux.HandleFunc("/api/media/", s.requireToken(s.handleMedia))
 	return mux
 }
 

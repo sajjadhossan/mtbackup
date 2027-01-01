@@ -142,6 +142,13 @@ type Manager struct {
 	backupStarted    bool
 	lastVaultAttempt time.Time
 
+	// Gallery helpers: short-lived cache of local file existence checks and
+	// throttling for state persistence after thumbnail generation.
+	statMu           sync.Mutex
+	statCache        map[string]localCheck
+	lastThumbPersist time.Time
+	enrichOnce       sync.Once
+
 	scanTriggerCh chan struct{}
 	scanResetCh   chan struct{}
 }

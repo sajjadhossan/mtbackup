@@ -18,6 +18,14 @@ type FileRecord struct {
 	ChatID     int64     `json:"chat_id,omitempty"`
 	UploadedAt time.Time `json:"uploaded_at"`
 	RemotePath string    `json:"remote_path,omitempty"`
+
+	// Gallery metadata (optional; older records are completed on the fly).
+	Kind    string `json:"kind,omitempty"`     // image | video | audio | doc
+	MIME    string `json:"mime,omitempty"`     // content type
+	TakenAt int64  `json:"taken_at,omitempty"` // unix seconds (EXIF for photos, else mtime)
+	Thumb   bool   `json:"thumb,omitempty"`    // cached thumbnail exists
+	Width   int    `json:"width,omitempty"`
+	Height  int    `json:"height,omitempty"`
 }
 
 // State is the persistent backup index (state.json).

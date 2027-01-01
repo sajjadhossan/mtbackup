@@ -91,6 +91,14 @@ jobs:
           printf '%s' "$INDEX" > build/index.html
           grep -q "v${VERSION}" build/index.html || { echo "dashboard version missing"; kill "$SMOKE_PID" 2>/dev/null || true; exit 1; }
           grep -q "MTBackup" build/index.html || { echo "dashboard missing"; kill "$SMOKE_PID" 2>/dev/null || true; exit 1; }
+          grep -q 'id="tab-gallery"' build/index.html || { echo "gallery UI missing"; kill "$SMOKE_PID" 2>/dev/null || true; exit 1; }
+          GALLERY="$(curl -fsS http://127.0.0.1:18787/api/gallery 2>/dev/null || true)"
+          printf '%s' "$GALLERY" > build/gallery.json
+          grep -q '"ok":true' build/gallery.json || { echo "gallery API failed"; cat build/gallery.json build/smoke.log; kill "$SMOKE_PID" 2>/dev/null || true; exit 1; }
+          grep -q '"items"' build/gallery.json || { echo "gallery items missing"; kill "$SMOKE_PID" 2>/dev/null || true; exit 1; }
+          THUMB_CODE="$(curl -s -o build/thumb.out -w '%{http_code}' http://127.0.0.1:18787/api/thumb/00000000000000000000 || true)"
+          echo "thumb missing => HTTP $THUMB_CODE"
+          test "$THUMB_CODE" = "404" || { echo "thumb 404 check failed"; kill "$SMOKE_PID" 2>/dev/null || true; exit 1; }
           kill "$SMOKE_PID" 2>/dev/null || true
           sleep 0.5
           echo "smoke test OK: desktop mode starts, serves dashboard with version ${VERSION}"
@@ -160,6 +168,11 @@ jobs:
           VERSION: ${{ steps.ver.outputs.version }}
         run: |
           set -euo pipefail
+          MAJOR="${VERSION%%.*}"
+          REST="${VERSION#*.}"
+          MINOR="${REST%%.*}"
+          PATCH="${VERSION##*.}"
+          VC=$((10#${MAJOR} * 10000 + 10#${MINOR} * 100 + 10#${PATCH}))
           {
             echo "## MTBackup v${VERSION}"
             echo ""
@@ -175,7 +188,17 @@ jobs:
             echo "2. **Windows:** \`mtbackup-windows-amd64.exe\` ডাবল-ক্লিক করুন → ব্রাউজারে ড্যাশবোর্ড খুলবে → ফোন নাম্বার ও কোড দিয়ে লগইন করুন। কনসোল উইন্ডো খোলা রাখুন।"
             echo "3. **Intel MacBook:** \`chmod +x mtbackup-macos-intel-amd64\` → চালান (Gatekeeper আটকালে: \`xattr -d com.apple.quarantine mtbackup-macos-intel-amd64\`) → ব্রাউজারে ড্যাশবোর্ড খুলবে।"
             echo ""
-            echo "লগইন করলেই Telegram-এ একটি প্রাইভেট ভল্ট চ্যানেল (\`MTBackup Vault\`) স্বয়ংক্রিয়ভাবে তৈরি হয় এবং নির্বাচিত ফোল্ডারগুলোর নতুন/পরিবর্তিত ফাইল সরাসরি আপনার Telegram ক্লাউডে ব্যাকআপ হতে থাকে।"
+            echo "লগইন করলেই Telegram-এ একটি প্রাইভেট ভল্ট চ্যানেল (\`MTBackup Vault\`) স্বয়ংক্রিয়ভাবে তৈরি হয় এবং নির্বাচিত ফোল্ডারগুলোর নতুন/পরিবর্তিত ফাইল সরাসরি আপনার Telegram ক্লাউডে ব্যাকআপ হতে থাকে (ফোল্ডার-টু-ফোল্ডার গঠন অটুট)।"
+            echo ""
+            echo "### নতুন: গ্যালারি ও আধুনিক UI"
+            echo "- ব্যাকআপ করা সব ছবি, ভিডিও, অডিও ও ডকুমেন্ট (PDF/Excel/Word ইত্যাদি) অ্যাপের ভেতরের গ্যালারিতে থাম্বনেইলসহ দেখা যায়।"
+            echo "- ছবি তোলার তারিখ (EXIF সহ পুরনো ছবিও) অনুযায়ী দিন-ভিত্তিক গ্রুপ, প্রতিটি ফাইলের Telegram-এ আপলোডের তারিখ আলাদা করে দেখানো হয়।"
+            echo "- ফিল্টার (ছবি/ভিডিও/অডিও/ডকুমেন্ট), সার্চ, সাজানো (তোলার/আপলোডের তারিখ, নাম, সাইজ), ভিউয়ার মডালে ছবি/ভিডিও/অডিও/PDF ওপেন ও ডাউনলোড।"
+            echo "- Android-এ PDF-এর প্রথম পৃষ্ঠা ও ভিডিও ফ্রেম থেকে থাম্বনেইল তৈরি হয়; ডকুমেন্ট যথাযথ অ্যাপে খোলে।"
+            echo "- R8 মিনিফিকেশন/রিসোর্স শ্রিংক, লেজি-লোডিং থাম্বনেইল ও ছোট স্ট্যাটিক ইঞ্জিন — APK আরও হালকা ও স্মুথ।"
+            echo ""
+            echo "### ইন-প্লেস আপডেট"
+            echo "একই signing key ও বর্ধিত \`versionCode\` (${VC}) — পুরনো APK আনইনস্টল না করেই আপডেট ইনস্টল হয়, লগইন সেশন ও সেটিংস অটুট থাকে।"
             echo ""
             echo "### SHA-256"
             echo '```'
