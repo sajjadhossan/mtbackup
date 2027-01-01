@@ -85,7 +85,18 @@ func (m *Manager) localExists(path string) bool {
 // startEnrich kicks off a one-time background pass that fills gallery metadata
 // (kind, MIME, EXIF taken date) for files backed up by older versions.
 func (m *Manager) startEnrich() {
-	m.enrichOnce.Do(func() { go m.enrichGalleryMetadata() })
+	m.enrichOnce.Do(func() {
+		m.bgWG.Add(1)
+		go func() {
+			defer m.bgWG.Done()
+			m.enrichGalleryMetadata()
+		}()
+	})
+}
+
+// WaitBackground blocks until the background metadata enrichment pass finished.
+func (m *Manager) WaitBackground() {
+	m.bgWG.Wait()
 }
 
 func (m *Manager) enrichGalleryMetadata() {

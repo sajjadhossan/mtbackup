@@ -125,6 +125,7 @@ func TestGalleryDeviceFilterAndDedup(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	t.Cleanup(m.WaitBackground)
 	now := time.Now()
 	m.mu.Lock()
 	m.cfg.DeviceName = "Phone A"
@@ -308,6 +309,7 @@ func TestFolderStatsSkipRemote(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	t.Cleanup(m.WaitBackground)
 	m.mu.Lock()
 	m.cfg.Folders = []string{root}
 	m.st.Files[filepath.Join(root, "a.jpg")] = &FileRecord{Size: 10, Device: "Phone A", MsgID: 1}

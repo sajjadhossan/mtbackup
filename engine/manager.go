@@ -158,6 +158,7 @@ type Manager struct {
 	statCache        map[string]localCheck
 	lastThumbPersist time.Time
 	enrichOnce       sync.Once
+	bgWG             sync.WaitGroup
 	mediaLocks       sync.Map
 	syncMu           sync.Mutex
 	lastSyncErrLog   time.Time

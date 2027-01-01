@@ -148,6 +148,7 @@ func TestGalleryThumbAndMediaAPI(t *testing.T) {
 	if err != nil {
 		t.Fatalf("newManager: %v", err)
 	}
+	t.Cleanup(m.WaitBackground)
 	m.mu.Lock()
 	m.st.Files[photo] = &FileRecord{
 		Size:       int64(len(original)),
@@ -227,6 +228,7 @@ func TestGallerySortByUploaded(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	t.Cleanup(m.WaitBackground)
 	now := time.Now()
 	m.mu.Lock()
 	m.st.Files["/x/old.jpg"] = &FileRecord{Size: 10, MTime: now.Add(-72 * time.Hour).Unix(), MsgID: 1, UploadedAt: now, TakenAt: now.Add(-72 * time.Hour).Unix()}
