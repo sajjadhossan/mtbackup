@@ -174,7 +174,7 @@ func TestGalleryDeviceFilterAndDedup(t *testing.T) {
 	if len(all.Devices) != 2 {
 		t.Fatalf("devices = %+v, want 2 profiles", all.Devices)
 	}
-	if all.Items[0].Name != "photo.jpg" || !all.Items[0].HasLocal || all.Items[0].Device != "Phone A" {
+	if all.Items[0].Name != "photo.jpg" || all.Items[0].Remote || all.Items[0].Path != "/local/photo.jpg" || all.Items[0].Device != "Phone A" {
 		t.Errorf("local record should be preferred in dedup: %+v", all.Items[0])
 	}
 
