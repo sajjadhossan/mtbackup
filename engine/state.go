@@ -26,6 +26,14 @@ type FileRecord struct {
 	Thumb   bool   `json:"thumb,omitempty"`    // cached thumbnail exists
 	Width   int    `json:"width,omitempty"`
 	Height  int    `json:"height,omitempty"`
+
+	// Multi-device profile support. Device is the profile name that owns the
+	// file. Name is the original file name (needed for records discovered from
+	// the vault, whose map key is synthetic). Remote is true for records that
+	// were indexed from another device through the Telegram vault.
+	Device string `json:"device,omitempty"`
+	Name   string `json:"name,omitempty"`
+	Remote bool   `json:"remote,omitempty"`
 }
 
 // State is the persistent backup index (state.json).
@@ -35,6 +43,11 @@ type State struct {
 	ManifestChatID int64                  `json:"manifest_chat_id,omitempty"`
 	LastScan       time.Time              `json:"last_scan,omitempty"`
 	LastBackup     time.Time              `json:"last_backup,omitempty"`
+
+	// Vault index cursor for multi-device gallery sync.
+	VaultKey      string    `json:"vault_key,omitempty"`
+	VaultTopID    int       `json:"vault_top_id,omitempty"`
+	VaultSyncedAt time.Time `json:"vault_synced_at,omitempty"`
 }
 
 func newState() *State {

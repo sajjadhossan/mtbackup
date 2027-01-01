@@ -92,10 +92,28 @@ jobs:
           grep -q "v${VERSION}" build/index.html || { echo "dashboard version missing"; kill "$SMOKE_PID" 2>/dev/null || true; exit 1; }
           grep -q "MTBackup" build/index.html || { echo "dashboard missing"; kill "$SMOKE_PID" 2>/dev/null || true; exit 1; }
           grep -q 'id="tab-gallery"' build/index.html || { echo "gallery UI missing"; kill "$SMOKE_PID" 2>/dev/null || true; exit 1; }
+          grep -q 'id="pauseBtn"' build/index.html || { echo "pause control missing"; kill "$SMOKE_PID" 2>/dev/null || true; exit 1; }
+          grep -q 'id="startBtn"' build/index.html || { echo "start control missing"; kill "$SMOKE_PID" 2>/dev/null || true; exit 1; }
+          grep -q 'id="galleryDevices"' build/index.html || { echo "device filter UI missing"; kill "$SMOKE_PID" 2>/dev/null || true; exit 1; }
+          grep -q 'id="gallerySyncBtn"' build/index.html || { echo "vault sync control missing"; kill "$SMOKE_PID" 2>/dev/null || true; exit 1; }
           GALLERY="$(curl -fsS http://127.0.0.1:18787/api/gallery 2>/dev/null || true)"
           printf '%s' "$GALLERY" > build/gallery.json
           grep -q '"ok":true' build/gallery.json || { echo "gallery API failed"; cat build/gallery.json build/smoke.log; kill "$SMOKE_PID" 2>/dev/null || true; exit 1; }
           grep -q '"items"' build/gallery.json || { echo "gallery items missing"; kill "$SMOKE_PID" 2>/dev/null || true; exit 1; }
+          grep -q '"devices"' build/gallery.json || { echo "gallery devices list missing"; kill "$SMOKE_PID" 2>/dev/null || true; exit 1; }
+          STATUS="$(curl -fsS http://127.0.0.1:18787/api/status 2>/dev/null || true)"
+          printf '%s' "$STATUS" > build/status.json
+          grep -q '"backup_paused":false' build/status.json || { echo "status backup_paused missing"; cat build/status.json; kill "$SMOKE_PID" 2>/dev/null || true; exit 1; }
+          grep -q '"folder_stats"' build/status.json || true
+          DEVICE_GALLERY="$(curl -fsS 'http://127.0.0.1:18787/api/gallery?device=__smoke_unknown__' 2>/dev/null || true)"
+          printf '%s' "$DEVICE_GALLERY" > build/gallery_device.json
+          grep -q '"items":\[\]' build/gallery_device.json || { echo "gallery device filter failed"; cat build/gallery_device.json; kill "$SMOKE_PID" 2>/dev/null || true; exit 1; }
+          PAUSE_CODE="$(curl -s -o build/pause.out -w '%{http_code}' -X POST http://127.0.0.1:18787/api/backup/pause -d '{}' || true)"
+          echo "pause without login => HTTP $PAUSE_CODE (expected 400)"
+          test "$PAUSE_CODE" = "400" || { echo "pause route check failed"; cat build/pause.out; kill "$SMOKE_PID" 2>/dev/null || true; exit 1; }
+          START_CODE="$(curl -s -o build/start.out -w '%{http_code}' -X POST http://127.0.0.1:18787/api/backup/start -d '{}' || true)"
+          echo "start without login => HTTP $START_CODE (expected 400)"
+          test "$START_CODE" = "400" || { echo "start route check failed"; cat build/start.out; kill "$SMOKE_PID" 2>/dev/null || true; exit 1; }
           THUMB_CODE="$(curl -s -o build/thumb.out -w '%{http_code}' http://127.0.0.1:18787/api/thumb/00000000000000000000 || true)"
           echo "thumb missing => HTTP $THUMB_CODE"
           test "$THUMB_CODE" = "404" || { echo "thumb 404 check failed"; kill "$SMOKE_PID" 2>/dev/null || true; exit 1; }
@@ -190,12 +208,13 @@ jobs:
             echo ""
             echo "লগইন করলেই Telegram-এ একটি প্রাইভেট ভল্ট চ্যানেল (\`MTBackup Vault\`) স্বয়ংক্রিয়ভাবে তৈরি হয় এবং নির্বাচিত ফোল্ডারগুলোর নতুন/পরিবর্তিত ফাইল সরাসরি আপনার Telegram ক্লাউডে ব্যাকআপ হতে থাকে (ফোল্ডার-টু-ফোল্ডার গঠন অটুট)।"
             echo ""
-            echo "### নতুন: গ্যালারি ও আধুনিক UI"
-            echo "- ব্যাকআপ করা সব ছবি, ভিডিও, অডিও ও ডকুমেন্ট (PDF/Excel/Word ইত্যাদি) অ্যাপের ভেতরের গ্যালারিতে থাম্বনেইলসহ দেখা যায়।"
-            echo "- ছবি তোলার তারিখ (EXIF সহ পুরনো ছবিও) অনুযায়ী দিন-ভিত্তিক গ্রুপ, প্রতিটি ফাইলের Telegram-এ আপলোডের তারিখ আলাদা করে দেখানো হয়।"
-            echo "- ফিল্টার (ছবি/ভিডিও/অডিও/ডকুমেন্ট), সার্চ, সাজানো (তোলার/আপলোডের তারিখ, নাম, সাইজ), ভিউয়ার মডালে ছবি/ভিডিও/অডিও/PDF ওপেন ও ডাউনলোড।"
-            echo "- Android-এ PDF-এর প্রথম পৃষ্ঠা ও ভিডিও ফ্রেম থেকে থাম্বনেইল তৈরি হয়; ডকুমেন্ট যথাযথ অ্যাপে খোলে।"
-            echo "- R8 মিনিফিকেশন/রিসোর্স শ্রিংক, লেজি-লোডিং থাম্বনেইল ও ছোট স্ট্যাটিক ইঞ্জিন — APK আরও হালকা ও স্মুথ।"
+            echo "### নতুন: ব্যাকআপ কন্ট্রোল, ডিভাইস প্রোফাইল ও পেশাদার UI"
+            echo "- **ব্যাকআপ থামান / শুরু করুন**: যেকোনো সময় থামানো যায় (চলমান আপলোড বাতিল, অটো-স্ক্যান বন্ধ, অবস্থা সংরক্ষিত থাকে) এবং আবার শুরু করলে সাথে সাথে স্ক্যান শুরু হয়।"
+            echo "- **ডিভাইস প্রোফাইল ও ফোল্ডার-ভিত্তিক ব্যাকআপ**: প্রতিটি ফোনের আলাদা প্রোফাইল নাম; ফাইল যায় \`MTBackup/<প্রোফাইল>/<ফোল্ডার>/...\` পথে (যেমন Android-এ Download → \`MTBackup/<ফোন>/Download/...\`)। ফোল্ডার ট্যাবে প্রতি ফোল্ডারের ফাইল সংখ্যা ও সাইজ দেখানো হয়।"
+            echo "- **এক অ্যাকাউন্টে ২–৩টি ফোন**: সব ফোন একই ভল্ট চ্যানেল শেয়ার করে; প্রতিটি ফাইলের ক্যাপশনে প্রোফাইল নাম থাকায় আলাদা করা যায়।"
+            echo "- **সব ডিভাইস বা আলাদা ডিভাইসের গ্যালারি**: ভল্টের ইতিহাস সূচিবদ্ধ হয়ে (লগইনের পর, প্রতি ৩ মিনিটে ও “সিঙ্ক” বোতামে) অন্য ফোনের ফাইলও গ্যালারিতে \`☁ ভল্ট\` ট্যাগসহ দেখা যায়; ডিভাইস চিপস দিয়ে এক ফোন বা সব ফোনের ফাইল বাছা যায়।"
+            echo "- **পেশাদার ডিজাইন**: নতুন ডার্ক থিম, ফেজ-স্টেটাস পিল, প্রোগ্রেস/স্ট্যাট কার্ড, ডিভাইস প্রোফাইল কার্ড, রিডিজাইন করা গ্যালারি টুলবার, ভিউয়ার ও সেটিংস।"
+            echo "- আগের সব সুবিধা অটুট: EXIF-ভিত্তিক তারিখ গ্রুপ, থাম্বনেইল (ছবি/PDF/ভিডিও), ফিল্টার, সার্চ, ভিউয়ার, ডাউনলোড, Android-এ ফাইল ওপেন।"
             echo ""
             echo "### ইন-প্লেস আপডেট"
             echo "একই signing key ও বর্ধিত \`versionCode\` (${VC}) — পুরনো APK আনইনস্টল না করেই আপডেট ইনস্টল হয়, লগইন সেশন ও সেটিংস অটুট থাকে।"

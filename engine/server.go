@@ -31,9 +31,12 @@ func newServer(m *Manager, token string) http.Handler {
 	mux.HandleFunc("/api/folders", s.requireToken(s.handleFolders))
 	mux.HandleFunc("/api/settings", s.requireToken(s.handleSettings))
 	mux.HandleFunc("/api/backup/now", s.requireToken(s.handleBackupNow))
+	mux.HandleFunc("/api/backup/pause", s.requireToken(s.handleBackupPause))
+	mux.HandleFunc("/api/backup/start", s.requireToken(s.handleBackupStart))
 	mux.HandleFunc("/api/netstate", s.requireToken(s.handleNetState))
 	mux.HandleFunc("/api/logs", s.requireToken(s.handleLogs))
 	mux.HandleFunc("/api/gallery", s.requireToken(s.handleGallery))
+	mux.HandleFunc("/api/gallery/sync", s.requireToken(s.handleGallerySync))
 	mux.HandleFunc("/api/thumb/", s.requireToken(s.handleThumb))
 	mux.HandleFunc("/api/media/", s.requireToken(s.handleMedia))
 	return mux
@@ -233,11 +236,15 @@ func (s *Server) handleFolders(w http.ResponseWriter, r *http.Request) {
 	folders := cleanFolders(req.Folders)
 	s.m.mu.Lock()
 	s.m.cfg.Folders = folders
-	s.m.nextScanAt = time.Now()
+	if s.m.cfg.BackupPaused || !s.m.cfg.AutoBackup {
+		s.m.nextScanAt = time.Time{}
+	} else {
+		s.m.nextScanAt = time.Now()
+	}
 	s.m.mu.Unlock()
 	s.m.persistConfig()
 	s.m.logf("📁 ফোল্ডার তালিকা আপডেট হয়েছে (%d টি)", len(folders))
-	if s.m.isAuthorized() {
+	if s.m.isAuthorized() && !s.m.isPaused() {
 		s.m.triggerScan()
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "status": s.m.Status()})
@@ -305,14 +312,11 @@ func (s *Server) handleSettings(w http.ResponseWriter, r *http.Request) {
 		next.Manifest = *req.Manifest
 	}
 	if req.DeviceName != nil {
-		name := strings.TrimSpace(*req.DeviceName)
+		name := cleanDeviceName(*req.DeviceName)
 		if name == "" {
 			s.m.mu.Unlock()
 			writeErr(w, http.StatusBadRequest, "ডিভাইসের নাম খালি রাখা যাবে না")
 			return
-		}
-		if len(name) > 40 {
-			name = name[:40]
 		}
 		next.DeviceName = name
 	}
@@ -373,10 +377,34 @@ func (s *Server) handleSettings(w http.ResponseWriter, r *http.Request) {
 	s.m.cfg = &next
 	autoOn := !old.AutoBackup && next.AutoBackup
 	intervalChanged := old.IntervalMinutes != next.IntervalMinutes
-	if vaultModeChanged || (old.VaultTitle != next.VaultTitle && next.VaultMode == VaultModeChannel && next.VaultChannelID == 0) {
+	vaultDestChanged := vaultModeChanged || (old.VaultTitle != next.VaultTitle && next.VaultMode == VaultModeChannel && next.VaultChannelID == 0)
+	if vaultDestChanged {
 		s.m.lastVaultAttempt = time.Time{}
+		// Vault destination changed: drop the old vault index so the gallery
+		// is re-synced from the newly selected destination.
+		for k, rec := range s.m.st.Files {
+			if rec != nil && rec.Remote {
+				delete(s.m.st.Files, k)
+			}
+		}
+		s.m.st.VaultKey = ""
+		s.m.st.VaultTopID = 0
+		s.m.st.VaultSyncedAt = time.Time{}
 	}
-	if next.AutoBackup && (autoOn || intervalChanged) {
+	// Renaming the device profile moves this device's local records to the new
+	// profile so the gallery device filter stays consistent.
+	stateChanged := false
+	if old.DeviceName != next.DeviceName {
+		for _, rec := range s.m.st.Files {
+			if rec != nil && !rec.Remote {
+				rec.Device = next.DeviceName
+				stateChanged = true
+			}
+		}
+	}
+	if next.BackupPaused {
+		s.m.nextScanAt = time.Time{}
+	} else if next.AutoBackup && (autoOn || intervalChanged) {
 		if intervalChanged {
 			s.m.nextScanAt = time.Now().Add(time.Duration(next.IntervalMinutes) * time.Minute)
 		} else {
@@ -389,8 +417,11 @@ func (s *Server) handleSettings(w http.ResponseWriter, r *http.Request) {
 	s.m.mu.Unlock()
 
 	s.m.persistConfig()
+	if stateChanged {
+		s.m.persistState()
+	}
 	s.m.notifySettingsChanged()
-	if s.m.isAuthorized() && (autoOn || vaultModeChanged || intervalChanged) {
+	if s.m.isAuthorized() && !next.BackupPaused && (autoOn || vaultDestChanged || intervalChanged) {
 		s.m.triggerScan()
 	}
 
@@ -410,12 +441,60 @@ func (s *Server) handleBackupNow(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "আগে Telegram-এ লগইন করুন")
 		return
 	}
+	if s.m.isPaused() {
+		if err := s.m.StartBackup(); err != nil {
+			writeErr(w, http.StatusBadRequest, err.Error())
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"ok": true, "message": "ব্যাকআপ চালু হয়ে শুরু হচ্ছে…", "status": s.m.Status()})
+		return
+	}
 	s.m.mu.Lock()
 	s.m.lastError = ""
 	s.m.mu.Unlock()
 	s.m.triggerScan()
 	s.m.logf("▶️ ব্যবহারকারী ম্যানুয়াল ব্যাকআপ চালু করেছেন")
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "message": "ব্যাকআপ শুরু হচ্ছে…"})
+}
+
+func (s *Server) handleBackupPause(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		writeErr(w, http.StatusMethodNotAllowed, "method not allowed")
+		return
+	}
+	if err := s.m.PauseBackup(); err != nil {
+		writeErr(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "message": "ব্যাকআপ থামানো হয়েছে", "status": s.m.Status()})
+}
+
+func (s *Server) handleBackupStart(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		writeErr(w, http.StatusMethodNotAllowed, "method not allowed")
+		return
+	}
+	if err := s.m.StartBackup(); err != nil {
+		writeErr(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "message": "ব্যাকআপ চালু হয়েছে", "status": s.m.Status()})
+}
+
+func (s *Server) handleGallerySync(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		writeErr(w, http.StatusMethodNotAllowed, "method not allowed")
+		return
+	}
+	if !s.m.isAuthorized() {
+		writeErr(w, http.StatusBadRequest, "আগে Telegram-এ লগইন করুন")
+		return
+	}
+	if err := s.m.SyncVault(r.Context()); err != nil {
+		writeErr(w, http.StatusBadGateway, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "message": "Telegram ভল্ট থেকে সর্বশেষ তালিকা আনা হয়েছে", "status": s.m.Status()})
 }
 
 func (s *Server) handleNetState(w http.ResponseWriter, r *http.Request) {

@@ -35,10 +35,17 @@ func remoteBase(folder string) string {
 }
 
 // remotePathFor builds the virtual folder path shown in Telegram captions.
+// For the shared Android storage root the path is kept relative to that root
+// (e.g. "Download/photo.jpg") so every top-level folder appears directly under
+// the device profile in the vault and in the gallery.
 func remotePathFor(folder, path string) string {
 	rel, err := filepath.Rel(folder, path)
 	if err != nil || rel == "." || strings.HasPrefix(rel, "..") {
 		rel = filepath.Base(path)
+	}
+	clean := filepath.Clean(folder)
+	if clean == "/storage/emulated/0" || clean == "/sdcard" {
+		return filepath.ToSlash(rel)
 	}
 	return remoteBase(folder) + "/" + filepath.ToSlash(rel)
 }
@@ -291,12 +298,16 @@ func failSuffix(failed int) string {
 func (m *Manager) finishScan() {
 	m.mu.Lock()
 	if m.authorized {
-		m.phase = "idle"
+		if m.cfg.BackupPaused {
+			m.phase = "paused"
+		} else {
+			m.phase = "idle"
+		}
 	}
 	m.currentFile = ""
 	m.currentUploaded = 0
 	m.currentTotal = 0
-	if m.cfg.AutoBackup {
+	if m.cfg.AutoBackup && !m.cfg.BackupPaused {
 		m.nextScanAt = time.Now().Add(time.Duration(m.cfg.IntervalMinutes) * time.Minute)
 	} else {
 		m.nextScanAt = time.Time{}
@@ -306,7 +317,7 @@ func (m *Manager) finishScan() {
 
 func (m *Manager) setNextScan() {
 	m.mu.Lock()
-	if m.cfg.AutoBackup {
+	if m.cfg.AutoBackup && !m.cfg.BackupPaused {
 		m.nextScanAt = time.Now().Add(time.Duration(m.cfg.IntervalMinutes) * time.Minute)
 	} else {
 		m.nextScanAt = time.Time{}
@@ -329,6 +340,13 @@ func (m *Manager) autoBackupConfig() (auto, wifiOnly, wifi bool) {
 // runCycle performs one scan + upload pass.
 func (m *Manager) runCycle(ctx context.Context, client *telegram.Client, api *tg.Client, up *uploader.Uploader, manual bool) {
 	if ctx.Err() != nil || !m.isAuthorized() {
+		return
+	}
+	m.mu.RLock()
+	paused := m.cfg.BackupPaused
+	m.mu.RUnlock()
+	if paused {
+		m.finishScan()
 		return
 	}
 
@@ -404,7 +422,7 @@ func (m *Manager) runCycle(ctx context.Context, client *telegram.Client, api *tg
 	uploaded, failed := 0, 0
 	var uploadedBytes int64
 	for idx, item := range items {
-		if ctx.Err() != nil || !m.isAuthorized() {
+		if ctx.Err() != nil || !m.isAuthorized() || m.isPaused() {
 			break
 		}
 		fi, statErr := os.Stat(item.Path)
@@ -463,6 +481,8 @@ func (m *Manager) runCycle(ctx context.Context, client *telegram.Client, api *tg
 			Kind:       kind,
 			MIME:       mimeForName(item.Path),
 			TakenAt:    takenAt,
+			Device:     cfg.DeviceName,
+			Name:       filepath.Base(item.Path),
 		}
 		// Remember which chat holds the message so the gallery can fetch the
 		// file back from Telegram if the local copy is deleted later.
@@ -560,7 +580,9 @@ func (m *Manager) buildManifest(cfg *Config) ([]byte, int, int64, error) {
 	}
 	for _, p := range paths {
 		rec := m.st.Files[p]
-		if rec == nil {
+		// Vault-indexed records from other devices belong to their own
+		// manifests, not to this device's manifest.
+		if rec == nil || rec.Remote {
 			continue
 		}
 		doc.Files = append(doc.Files, manifestFile{
@@ -644,18 +666,59 @@ func (m *Manager) startBackupLoop(loopCtx context.Context, client *telegram.Clie
 	go m.backupLoop(loopCtx, client, up, immediate)
 }
 
+func (m *Manager) isPaused() bool {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	return m.cfg.BackupPaused
+}
+
+// runCycleControlled runs one scan/upload pass with a cancellable context so a
+// pause request can stop an in-flight upload immediately.
+func (m *Manager) runCycleControlled(ctx context.Context, client *telegram.Client, api *tg.Client, up *uploader.Uploader, manual bool) {
+	m.mu.Lock()
+	if m.cfg.BackupPaused {
+		m.mu.Unlock()
+		return
+	}
+	cctx, cancel := context.WithCancel(ctx)
+	m.cycleCancel = cancel
+	m.mu.Unlock()
+
+	m.runCycle(cctx, client, api, up, manual)
+
+	cancel()
+	m.mu.Lock()
+	m.cycleCancel = nil
+	if m.authorized {
+		if m.cfg.BackupPaused {
+			m.phase = "paused"
+			m.nextScanAt = time.Time{}
+		} else if m.phase == "backing_up" || m.phase == "scanning" {
+			m.phase = "idle"
+		}
+	}
+	m.currentFile = ""
+	m.currentUploaded = 0
+	m.currentTotal = 0
+	m.mu.Unlock()
+}
+
 func (m *Manager) backupLoop(ctx context.Context, client *telegram.Client, up *uploader.Uploader, immediate bool) {
 	api := client.API()
 	defer func() {
 		m.mu.Lock()
 		m.backupStarted = false
-		if m.authorized && (m.phase == "backing_up" || m.phase == "scanning") {
-			m.phase = "idle"
+		if m.authorized {
+			if m.cfg.BackupPaused {
+				m.phase = "paused"
+			} else if m.phase == "backing_up" || m.phase == "scanning" {
+				m.phase = "idle"
+			}
 		}
 		m.mu.Unlock()
 	}()
-	if immediate && m.autoBackupEnabled() {
-		m.runCycle(ctx, client, api, up, true)
+	if immediate && m.autoBackupEnabled() && !m.isPaused() {
+		m.runCycleControlled(ctx, client, api, up, true)
 	}
 	for {
 		if ctx.Err() != nil {
@@ -663,6 +726,7 @@ func (m *Manager) backupLoop(ctx context.Context, client *telegram.Client, up *u
 		}
 		m.mu.RLock()
 		auto := m.cfg.AutoBackup
+		paused := m.cfg.BackupPaused
 		interval := time.Duration(m.cfg.IntervalMinutes) * time.Minute
 		next := m.nextScanAt
 		last := m.st.LastScan
@@ -670,6 +734,8 @@ func (m *Manager) backupLoop(ctx context.Context, client *telegram.Client, up *u
 
 		var wait time.Duration
 		switch {
+		case paused:
+			wait = 12 * time.Hour
 		case !auto:
 			wait = 12 * time.Hour
 		case next.IsZero() && last.IsZero():
@@ -690,12 +756,12 @@ func (m *Manager) backupLoop(ctx context.Context, client *telegram.Client, up *u
 			return
 		case <-m.scanTriggerCh:
 			timer.Stop()
-			m.runCycle(ctx, client, api, up, true)
+			m.runCycleControlled(ctx, client, api, up, true)
 		case <-m.scanResetCh:
 			timer.Stop()
 		case <-timer.C:
 			auto2, wifiOnly, wifi := m.autoBackupConfig()
-			if !auto2 {
+			if !auto2 || m.isPaused() {
 				continue
 			}
 			if wifiOnly && !wifi {
@@ -703,7 +769,7 @@ func (m *Manager) backupLoop(ctx context.Context, client *telegram.Client, up *u
 				m.setNextScan()
 				continue
 			}
-			m.runCycle(ctx, client, api, up, false)
+			m.runCycleControlled(ctx, client, api, up, false)
 		}
 	}
 }

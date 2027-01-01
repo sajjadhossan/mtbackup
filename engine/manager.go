@@ -93,10 +93,19 @@ type Status struct {
 	LastScan           *time.Time `json:"last_scan,omitempty"`
 	LastBackup         *time.Time `json:"last_backup,omitempty"`
 	NextScan           *time.Time `json:"next_scan,omitempty"`
+	BackupPaused       bool               `json:"backup_paused"`
+	FolderStats        map[string]FolderStat `json:"folder_stats,omitempty"`
+	VaultSyncedAt      *time.Time         `json:"vault_synced_at,omitempty"`
 	LastError          string     `json:"last_error,omitempty"`
 	Logs               []string   `json:"logs"`
 	StartedAt          time.Time  `json:"started_at"`
 	Wifi               bool       `json:"wifi"`
+}
+
+// FolderStat is the backed up file count and size for one configured folder.
+type FolderStat struct {
+	Count int   `json:"count"`
+	Bytes int64 `json:"bytes"`
 }
 
 // Manager owns configuration, Telegram client and the automatic backup engine.
@@ -116,6 +125,7 @@ type Manager struct {
 	readyCh chan struct{}
 	restartCh chan struct{}
 	backupCtx context.Context
+	cycleCancel context.CancelFunc
 
 	authorized    bool
 	user          *UserInfo
@@ -148,6 +158,9 @@ type Manager struct {
 	statCache        map[string]localCheck
 	lastThumbPersist time.Time
 	enrichOnce       sync.Once
+	mediaLocks       sync.Map
+	syncMu           sync.Mutex
+	lastSyncErrLog   time.Time
 
 	scanTriggerCh chan struct{}
 	scanResetCh   chan struct{}
@@ -417,9 +430,21 @@ func (m *Manager) onAuthorized(ctx context.Context, client *telegram.Client, u *
 	if useSaved {
 		m.logf("ভল্ট: Saved Messages (আমার সেভড মেসেজ)")
 	} else {
-		m.logf("ভল্ট প্রস্তুত: %s — স্বয়ংক্রিয় ব্যাকআপ শুরু হচ্ছে", vaultTitle)
+		m.logf("ভল্ট প্রস্তুত: %s", vaultTitle)
 	}
-	m.startBackupLoop(loopCtx, client, true)
+	m.mu.Lock()
+	paused := m.cfg.BackupPaused
+	if paused && m.authorized {
+		m.phase = "paused"
+	}
+	m.mu.Unlock()
+	if paused {
+		m.logf("⏸️ ব্যাকআপ থেমে আছে — চালু করতে ‘ব্যাকআপ শুরু করুন’ চাপুন")
+	} else {
+		m.logf("স্বয়ংক্রিয় ব্যাকআপ শুরু হচ্ছে (প্রোফাইল: %s)", m.cfgSnapshot().DeviceName)
+	}
+	m.startVaultSyncLoop(loopCtx, client)
+	m.startBackupLoop(loopCtx, client, !paused)
 }
 
 // requestRestart asks the Run loop to recreate the Telegram client.
@@ -458,6 +483,48 @@ func (m *Manager) isAuthorized() bool {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 	return m.authorized
+}
+
+// PauseBackup stops any running scan/upload and keeps the scheduler idle until
+// StartBackup is called. The paused state is persisted in config.json.
+func (m *Manager) PauseBackup() error {
+	if !m.isAuthorized() {
+		return errors.New("আগে Telegram-এ লগইন করুন")
+	}
+	m.mu.Lock()
+	m.cfg.BackupPaused = true
+	m.nextScanAt = time.Time{}
+	cancel := m.cycleCancel
+	m.phase = "paused"
+	m.mu.Unlock()
+	m.persistConfig()
+	if cancel != nil {
+		cancel()
+	}
+	m.logf("⏸️ ব্যাকআপ থামানো হয়েছে — ‘ব্যাকআপ শুরু করুন’ চাপলে আবার চলবে")
+	m.notifySettingsChanged()
+	return nil
+}
+
+// StartBackup clears the paused flag and triggers an immediate backup cycle.
+func (m *Manager) StartBackup() error {
+	if !m.isAuthorized() {
+		return errors.New("আগে Telegram-এ লগইন করুন")
+	}
+	m.mu.Lock()
+	wasPaused := m.cfg.BackupPaused
+	m.cfg.BackupPaused = false
+	m.lastError = ""
+	if m.phase == "paused" {
+		m.phase = "authorized"
+	}
+	m.mu.Unlock()
+	if wasPaused {
+		m.persistConfig()
+		m.logf("▶️ ব্যাকআপ চালু হয়েছে")
+	}
+	m.triggerScan()
+	return nil
 }
 
 func (m *Manager) vaultInfoLocked() (title, link string) {
@@ -510,6 +577,7 @@ func (m *Manager) Status() *Status {
 		StartedAt:          m.startedAt,
 		Wifi:               m.wifi,
 		VaultNote:          m.vaultNote,
+		BackupPaused:       m.cfg.BackupPaused,
 	}
 	if m.user != nil {
 		cp := *m.user
@@ -517,6 +585,13 @@ func (m *Manager) Status() *Status {
 	}
 	s.VaultTitle, s.VaultLink = m.vaultInfoLocked()
 	s.BackedUpFiles, s.BackedUpBytes = m.st.backupStats()
+	if fs := m.folderStatsLocked(); len(fs) > 0 {
+		s.FolderStats = fs
+	}
+	if !m.st.VaultSyncedAt.IsZero() {
+		t := m.st.VaultSyncedAt
+		s.VaultSyncedAt = &t
+	}
 	if !m.st.LastScan.IsZero() {
 		t := m.st.LastScan
 		s.LastScan = &t
@@ -532,4 +607,28 @@ func (m *Manager) Status() *Status {
 	m.mu.RUnlock()
 	s.Logs = m.logs.Lines()
 	return s
+}
+
+// folderStatsLocked computes per-folder backup counts; caller holds m.mu.
+func (m *Manager) folderStatsLocked() map[string]FolderStat {
+	out := make(map[string]FolderStat, len(m.cfg.Folders))
+	for _, f := range m.cfg.Folders {
+		clean := filepath.Clean(strings.TrimSpace(f))
+		if clean == "" || clean == "." {
+			continue
+		}
+		prefix := clean + string(filepath.Separator)
+		var fs FolderStat
+		for path, rec := range m.st.Files {
+			if rec == nil || rec.Remote {
+				continue
+			}
+			if path == clean || strings.HasPrefix(path, prefix) {
+				fs.Count++
+				fs.Bytes += rec.Size
+			}
+		}
+		out[f] = fs
+	}
+	return out
 }

@@ -3,24 +3,26 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#070d1a">
+<meta name="theme-color" content="#060913">
 <meta name="color-scheme" content="dark">
 <title>MTBackup — Telegram Cloud Backup & Gallery</title>
 <style>
   :root {
-    --bg: #070d1a;
-    --card: rgba(17, 27, 48, 0.84);
-    --card-2: rgba(23, 36, 62, 0.72);
-    --line: rgba(148, 163, 184, 0.16);
-    --text: #e8eefc;
-    --muted: #93a4c3;
+    --bg: #060913;
+    --card: rgba(14, 22, 40, 0.84);
+    --card-2: rgba(22, 34, 60, 0.66);
+    --line: rgba(148, 163, 184, 0.14);
+    --line-2: rgba(148, 163, 184, 0.26);
+    --text: #eef3ff;
+    --muted: #8ea0c0;
     --accent: #38bdf8;
     --accent-2: #818cf8;
     --green: #34d399;
     --amber: #fbbf24;
     --red: #f87171;
-    --radius: 18px;
-    --nav-h: 68px;
+    --radius: 20px;
+    --radius-sm: 13px;
+    --nav-h: 64px;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; padding: 0; }
@@ -38,416 +40,334 @@
     content: "";
     position: fixed; inset: 0; z-index: -2;
     background:
-      radial-gradient(60% 45% at 12% -5%, rgba(56, 189, 248, 0.22), transparent 70%),
-      radial-gradient(55% 45% at 95% 8%, rgba(129, 140, 248, 0.20), transparent 70%),
-      radial-gradient(45% 40% at 50% 105%, rgba(52, 211, 153, 0.10), transparent 70%),
-      linear-gradient(180deg, #081020 0%, #060b16 100%);
+      radial-gradient(55% 42% at 8% -8%, rgba(56, 189, 248, 0.20), transparent 72%),
+      radial-gradient(48% 40% at 96% 4%, rgba(129, 140, 248, 0.17), transparent 72%),
+      radial-gradient(40% 36% at 50% 108%, rgba(52, 211, 153, 0.08), transparent 72%),
+      linear-gradient(180deg, #070c19 0%, #050810 100%);
   }
   .hidden { display: none !important; }
-  main {
-    width: 100%;
-    max-width: 1060px;
-    margin: 0 auto;
-    padding: 20px 18px calc(96px + env(safe-area-inset-bottom));
-  }
+  main { width: 100%; max-width: 1120px; margin: 0 auto; padding: 0 16px calc(112px + env(safe-area-inset-bottom)); }
+
+  /* ---------- Top bar ---------- */
   .topbar {
-    display: flex; align-items: center; justify-content: space-between;
-    gap: 12px; margin-bottom: 16px;
+    display: flex; align-items: center; justify-content: space-between; gap: 14px;
+    padding: 14px 0; margin-bottom: 14px;
+    position: sticky; top: 0; z-index: 30;
+    background: linear-gradient(180deg, rgba(6, 9, 19, 0.94) 72%, rgba(6, 9, 19, 0));
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
   }
   .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
   .logo {
-    width: 46px; height: 46px; flex: 0 0 46px;
-    border-radius: 14px;
+    width: 44px; height: 44px; flex: 0 0 44px; border-radius: 14px;
     background: linear-gradient(135deg, #0ea5e9 0%, #6366f1 100%);
     display: grid; place-items: center;
-    box-shadow: 0 8px 24px rgba(56, 189, 248, 0.35), inset 0 1px 0 rgba(255,255,255,0.25);
+    box-shadow: 0 8px 22px rgba(56, 189, 248, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.28);
   }
-  .logo svg { width: 26px; height: 26px; }
-  .brand h1 { margin: 0; font-size: 21px; letter-spacing: 0.2px; font-weight: 800; }
-  .brand .tag { margin: 0; color: var(--muted); font-size: 12px; letter-spacing: 0.2px; }
+  .logo svg { width: 25px; height: 25px; }
+  .brand h1 { margin: 0; font-size: 19px; letter-spacing: 0.2px; font-weight: 800; line-height: 1.2; }
+  .brand .tag { margin: 1px 0 0; color: var(--muted); font-size: 11.5px; letter-spacing: 0.2px; }
+  .top-right { display: flex; align-items: center; gap: 10px; }
   .badge {
-    display: inline-flex; align-items: center; gap: 6px;
-    padding: 5px 11px; border-radius: 999px;
-    background: rgba(56, 189, 248, 0.12);
-    border: 1px solid rgba(56, 189, 248, 0.35);
+    display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px;
+    background: rgba(56, 189, 248, 0.11); border: 1px solid rgba(56, 189, 248, 0.32);
     color: #7dd3fc; font-size: 12px; font-weight: 700; white-space: nowrap;
   }
+  .top-nav { display: none; align-items: center; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(148, 163, 184, 0.08); border: 1px solid var(--line); }
+  .top-nav .nav-btn { border-radius: 999px; padding: 7px 15px; font-size: 13px; }
+  .top-nav .nav-btn .nav-ico { width: 16px; height: 16px; }
+
   .card {
     background: var(--card);
     border: 1px solid var(--line);
     border-radius: var(--radius);
     padding: 18px;
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
-    box-shadow: 0 18px 40px rgba(2, 6, 23, 0.35);
+    backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    box-shadow: 0 18px 42px rgba(2, 6, 23, 0.34);
   }
+  .card + .card, .stats + .card, .card + .grid2, .grid2 + .card, .gallery-list + .more-wrap { margin-top: 14px; }
   .muted { color: var(--muted); }
   .small { font-size: 12px; }
-  .label { color: var(--muted); font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.7px; font-weight: 700; }
-
-  /* Login */
-  .login { max-width: 560px; margin: 18px auto 0; padding: 24px; }
-  .login-head h2 { margin: 10px 0 6px; font-size: 22px; font-weight: 800; }
-  .login-head p { margin: 0 0 16px; color: var(--muted); font-size: 14px; }
-  .step-pill {
-    display: inline-block; padding: 3px 10px; border-radius: 999px;
-    background: rgba(129, 140, 248, 0.15); border: 1px solid rgba(129, 140, 248, 0.35);
-    color: #c7d2fe; font-size: 11.5px; font-weight: 700;
-  }
-  .form { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
-  .form label { font-size: 12.5px; color: var(--muted); font-weight: 600; }
-  .hint {
-    margin: 0 0 2px; padding: 10px 12px; border-radius: 12px;
-    background: rgba(52, 211, 153, 0.10); border: 1px solid rgba(52, 211, 153, 0.25);
-    color: #a7f3d0; font-size: 13px;
-  }
-  input[type="text"], input[type="tel"], input[type="password"], input[type="number"], input[type="search"], select {
-    width: 100%;
-    background: rgba(8, 15, 30, 0.85);
-    color: var(--text);
-    border: 1px solid rgba(148, 163, 184, 0.24);
-    border-radius: 12px;
-    padding: 12px 13px;
-    font-size: 15px;
-    font-family: inherit;
-    outline: none;
-    transition: border-color .15s, box-shadow .15s;
-    min-width: 0;
-  }
-  input:focus, select:focus {
-    border-color: rgba(56, 189, 248, 0.75);
-    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.16);
-  }
-  input::placeholder { color: #5f7192; }
-  #codeInput { letter-spacing: 8px; font-size: 24px; text-align: center; font-weight: 800; padding: 12px 8px; }
-  select { appearance: none; -webkit-appearance: none; background-image: linear-gradient(45deg, transparent 50%, #93a4c3 50%), linear-gradient(135deg, #93a4c3 50%, transparent 50%); background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50%; background-size: 5px 5px, 5px 5px; background-repeat: no-repeat; padding-right: 34px; }
-  .btn {
-    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
-    border: 1px solid transparent; border-radius: 12px;
-    padding: 11px 16px; font-size: 14px; font-weight: 700; font-family: inherit;
-    cursor: pointer; color: var(--text); text-decoration: none;
-    transition: transform .08s, opacity .15s, background .15s, border-color .15s;
-    white-space: nowrap;
-  }
-  .btn:active { transform: scale(0.97); }
-  .btn:disabled { opacity: 0.55; cursor: not-allowed; }
-  .btn.primary {
-    background: linear-gradient(135deg, #0ea5e9 0%, #6366f1 100%);
-    box-shadow: 0 10px 24px rgba(56, 189, 248, 0.28);
-    color: #fff;
-  }
-  .btn.subtle { background: rgba(56, 189, 248, 0.10); border-color: rgba(56, 189, 248, 0.30); color: #bae6fd; }
-  .btn.ghost { background: transparent; border-color: rgba(148, 163, 184, 0.28); color: #cbd5e1; }
-  .btn.ghost:hover { background: rgba(248, 113, 113, 0.10); border-color: rgba(248, 113, 113, 0.4); color: #fecaca; }
-  .btn.tiny { padding: 7px 11px; font-size: 12.5px; border-radius: 10px; }
-  .link {
-    background: none; border: none; padding: 4px 2px; color: #7dd3fc;
-    font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; text-decoration: underline;
-    text-underline-offset: 3px;
-  }
-  .form-links { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-  details.advanced {
-    margin-top: 18px; border-top: 1px dashed rgba(148, 163, 184, 0.25); padding-top: 14px;
-  }
-  details.advanced summary { cursor: pointer; color: #a5b4fc; font-size: 13px; font-weight: 700; }
-  details.advanced p { font-size: 12.5px; margin: 8px 0; }
-  .row { display: flex; gap: 8px; margin-bottom: 8px; }
-  .row input { flex: 1; }
-  .connecting {
-    margin-top: 14px; font-size: 12.5px; color: var(--amber);
-    display: flex; align-items: center; gap: 8px;
-  }
-  .spinner {
-    width: 13px; height: 13px; border-radius: 50%;
-    border: 2px solid rgba(251, 191, 36, 0.3); border-top-color: var(--amber);
-    animation: spin 0.8s linear infinite; display: inline-block; flex: 0 0 13px;
-  }
-  @keyframes spin { to { transform: rotate(360deg); } }
-  @keyframes pulse { 50% { opacity: 0.45; } }
-
-  /* Dashboard */
-  .panel { animation: fadeUp .22s ease; }
-  @keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-  .hero { margin-bottom: 14px; }
-  .hero-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
-  .user-chip { display: flex; align-items: center; gap: 11px; min-width: 0; }
-  .avatar {
-    width: 44px; height: 44px; border-radius: 50%; flex: 0 0 44px;
-    background: linear-gradient(135deg, #22d3ee, #6366f1);
-    display: grid; place-items: center; font-weight: 800; font-size: 17px; color: #fff;
-  }
-  .user-name { font-weight: 800; font-size: 16px; line-height: 1.25; }
-  .user-sub { color: var(--muted); font-size: 12.5px; word-break: break-word; }
-  .phase-pill {
-    display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 999px;
-    background: rgba(52, 211, 153, 0.10); border: 1px solid rgba(52, 211, 153, 0.3);
-    color: #a7f3d0; font-size: 12.5px; font-weight: 700;
-  }
-  .phase-pill .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 4px rgba(52, 211, 153, 0.16); }
-  .phase-pill.busy { background: rgba(56, 189, 248, 0.12); border-color: rgba(56, 189, 248, 0.35); color: #bae6fd; }
-  .phase-pill.busy .dot { background: var(--accent); box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.18); animation: pulse 1.2s ease-in-out infinite; }
-  .phase-pill.warn { background: rgba(251, 191, 36, 0.10); border-color: rgba(251, 191, 36, 0.35); color: #fde68a; }
-  .phase-pill.warn .dot { background: var(--amber); box-shadow: 0 0 0 4px rgba(251, 191, 36, 0.16); }
-  .vault-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
-  .vault-name { font-size: 21px; font-weight: 800; line-height: 1.25; word-break: break-word; }
-  .vault-device { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
-  .hero-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-
-  .progress-card { margin-bottom: 14px; padding: 15px 18px; }
-  .progress-head { display: flex; justify-content: space-between; gap: 10px; font-weight: 700; font-size: 14px; margin-bottom: 9px; }
-  .progress-bar { height: 9px; border-radius: 999px; background: rgba(148, 163, 184, 0.16); overflow: hidden; }
-  .progress-fill {
-    height: 100%; width: 0%; border-radius: 999px;
-    background: linear-gradient(90deg, #22d3ee, #6366f1);
-    transition: width .4s ease;
-  }
-  .progress-bar.indeterminate .progress-fill { width: 38% !important; animation: indet 1.25s ease-in-out infinite; }
-  @keyframes indet { 0% { transform: translateX(-110%); } 100% { transform: translateX(280%); } }
-  .progress-file { font-size: 13px; margin-top: 9px; word-break: break-all; color: #dbeafe; }
-  .progress-meta { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
-
-  .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
-  .stat { display: flex; align-items: center; gap: 11px; padding: 15px 14px; min-width: 0; }
-  .stat-icon { width: 38px; height: 38px; flex: 0 0 38px; border-radius: 12px; background: rgba(56, 189, 248, 0.10); border: 1px solid rgba(56, 189, 248, 0.18); display: grid; place-items: center; font-size: 18px; }
-  .stat-num { font-weight: 800; font-size: 17px; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .stat-label { color: var(--muted); font-size: 11.5px; }
-
-  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; align-items: start; }
+  .label { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; font-weight: 700; }
   .card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
   .card-head h3 { margin: 0; font-size: 15.5px; font-weight: 800; }
-  .card + .card, .card + .grid2, .grid2 + .card, .stats + .card { margin-top: 14px; }
-  .folder-list { display: flex; flex-direction: column; gap: 7px; margin-bottom: 11px; max-height: 290px; overflow-y: auto; }
-  .folder-item {
-    display: flex; align-items: center; justify-content: space-between; gap: 8px;
-    background: var(--card-2); border: 1px solid var(--line); border-radius: 11px;
-    padding: 8px 8px 8px 12px;
+
+  /* ---------- Form controls & buttons ---------- */
+  input[type="text"], input[type="tel"], input[type="password"], input[type="number"], input[type="search"], select {
+    width: 100%; background: rgba(7, 13, 26, 0.86); color: var(--text);
+    border: 1px solid var(--line-2); border-radius: 12px; padding: 11px 13px;
+    font-size: 14.5px; font-family: inherit; outline: none; min-width: 0;
+    transition: border-color .15s, box-shadow .15s;
   }
-  .folder-path { font-size: 12.5px; word-break: break-all; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-  .icon-btn {
-    background: rgba(248, 113, 113, 0.10); border: 1px solid rgba(248, 113, 113, 0.25); color: #fca5a5;
-    width: 28px; height: 28px; flex: 0 0 28px; border-radius: 8px; cursor: pointer; font-size: 13px; line-height: 1;
+  input:focus, select:focus { border-color: rgba(56, 189, 248, 0.75); box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.15); }
+  input::placeholder { color: #5c6e90; }
+  select { appearance: none; -webkit-appearance: none; padding-right: 34px; background-image: linear-gradient(45deg, transparent 50%, #8ea0c0 50%), linear-gradient(135deg, #8ea0c0 50%, transparent 50%); background-position: calc(100% - 17px) 50%, calc(100% - 12px) 50%; background-size: 5px 5px, 5px 5px; background-repeat: no-repeat; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    border: 1px solid transparent; border-radius: 12px; padding: 11px 15px;
+    font-size: 13.5px; font-weight: 700; font-family: inherit; cursor: pointer;
+    color: var(--text); text-decoration: none; white-space: nowrap;
+    transition: transform .08s, opacity .15s, background .15s, border-color .15s;
   }
-  .add-folder { display: flex; gap: 8px; margin-bottom: 8px; }
-  .add-folder input { flex: 1; font-size: 13.5px; }
-  .quick-chips { display: flex; flex-wrap: wrap; gap: 7px; margin: 4px 0 10px; }
-  .quick-chip {
-    background: rgba(56, 189, 248, 0.08); border: 1px dashed rgba(56, 189, 248, 0.35); color: #bae6fd;
-    padding: 5px 10px; border-radius: 999px; font-size: 12px; font-family: inherit; cursor: pointer;
-  }
-  .quick-chip:active { transform: scale(0.97); }
-  .set-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px dashed rgba(148, 163, 184, 0.14); }
-  .set-row:last-of-type { border-bottom: none; }
-  .set-title { font-size: 13.5px; font-weight: 700; }
-  .set-row input[type="number"] { width: 78px; padding: 8px 9px; text-align: center; }
-  .set-row input[type="text"] { width: 150px; padding: 8px 10px; font-size: 13.5px; }
-  .set-row select { width: 165px; padding: 8px 30px 8px 10px; font-size: 13px; }
-  .inline { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+  .btn svg.ico { width: 16px; height: 16px; }
+  .btn:active { transform: scale(0.97); }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn.primary { background: linear-gradient(135deg, #0ea5e9 0%, #6366f1 100%); box-shadow: 0 10px 24px rgba(56, 189, 248, 0.24); color: #fff; }
+  .btn.subtle { background: rgba(56, 189, 248, 0.10); border-color: rgba(56, 189, 248, 0.30); color: #bae6fd; }
+  .btn.ghost { background: rgba(148, 163, 184, 0.06); border-color: var(--line-2); color: #cbd5e1; }
+  .btn.warn { background: rgba(251, 191, 36, 0.10); border-color: rgba(251, 191, 36, 0.32); color: #fde68a; }
+  .btn.success { background: linear-gradient(135deg, #10b981 0%, #0ea5e9 100%); box-shadow: 0 10px 24px rgba(16, 185, 129, 0.22); color: #fff; }
+  .btn.danger { background: rgba(248, 113, 113, 0.10); border-color: rgba(248, 113, 113, 0.32); color: #fecaca; }
+  .btn.tiny { padding: 7px 11px; font-size: 12.5px; border-radius: 10px; }
+  .btn.tiny svg.ico { width: 14px; height: 14px; }
+  .link { background: none; border: none; padding: 4px 2px; color: #7dd3fc; font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+  .link:active { opacity: 0.7; }
   .switch { position: relative; display: inline-block; width: 44px; height: 25px; flex: 0 0 44px; }
   .switch input { opacity: 0; width: 0; height: 0; }
   .switch span { position: absolute; cursor: pointer; inset: 0; border-radius: 999px; background: rgba(148, 163, 184, 0.28); transition: background .2s; }
   .switch span::before { content: ""; position: absolute; width: 19px; height: 19px; left: 3px; top: 3px; border-radius: 50%; background: #fff; transition: transform .2s; box-shadow: 0 2px 6px rgba(0,0,0,0.35); }
   .switch input:checked + span { background: linear-gradient(135deg, #0ea5e9, #6366f1); }
   .switch input:checked + span::before { transform: translateX(19px); }
-  .save-row { margin-top: 12px; display: flex; justify-content: flex-end; }
 
-  .logs-card { padding: 16px 18px; }
-  .log-box {
-    background: rgba(4, 9, 20, 0.85); border: 1px solid var(--line); border-radius: 12px;
-    padding: 11px 12px; max-height: 230px; overflow-y: auto;
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: 12px; line-height: 1.65; color: #b7c6df; white-space: pre-wrap; word-break: break-word;
+  /* ---------- Login ---------- */
+  .login-wrap { display: flex; justify-content: center; padding-top: 10px; }
+  .login { width: 100%; max-width: 500px; padding: 26px 24px; }
+  .login-art {
+    width: 58px; height: 58px; border-radius: 18px; margin-bottom: 14px;
+    background: linear-gradient(135deg, rgba(14, 165, 233, 0.22), rgba(99, 102, 241, 0.26));
+    border: 1px solid rgba(56, 189, 248, 0.25); display: grid; place-items: center;
   }
-  .log-line.err { color: #fca5a5; }
-  .log-line.ok { color: #86efac; }
+  .login-art svg { width: 28px; height: 28px; color: #7dd3fc; }
+  .step-pill { display: inline-block; padding: 3px 10px; border-radius: 999px; background: rgba(129, 140, 248, 0.14); border: 1px solid rgba(129, 140, 248, 0.32); color: #c7d2fe; font-size: 11.5px; font-weight: 700; }
+  .login-head h2 { margin: 10px 0 5px; font-size: 22px; font-weight: 800; }
+  .login-sub { margin: 0 0 16px; color: var(--muted); font-size: 13.5px; }
+  .form { display: flex; flex-direction: column; gap: 9px; margin-top: 4px; }
+  .form label { font-size: 12.5px; color: var(--muted); font-weight: 600; }
+  .hint { margin: 0 0 2px; padding: 10px 12px; border-radius: 12px; background: rgba(52, 211, 153, 0.09); border: 1px solid rgba(52, 211, 153, 0.22); color: #a7f3d0; font-size: 13px; }
+  #codeInput { letter-spacing: 8px; font-size: 23px; text-align: center; font-weight: 800; padding: 11px 8px; }
+  .form-links { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  details.advanced { margin-top: 18px; border-top: 1px dashed var(--line-2); padding-top: 13px; }
+  details.advanced summary { cursor: pointer; color: #a5b4fc; font-size: 13px; font-weight: 700; }
+  details.advanced p { font-size: 12.5px; margin: 8px 0; }
+  .row { display: flex; gap: 8px; margin-bottom: 9px; }
+  .row input { flex: 1; }
+  .connecting { margin-top: 14px; font-size: 12.5px; color: var(--amber); display: flex; align-items: center; gap: 8px; }
+  .spinner { width: 13px; height: 13px; border-radius: 50%; border: 2px solid rgba(251, 191, 36, 0.3); border-top-color: var(--amber); animation: spin 0.8s linear infinite; display: inline-block; flex: 0 0 13px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes pulse { 50% { opacity: 0.45; } }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
-  /* Recent strip on home */
-  .recent-strip {
-    display: flex; gap: 10px; overflow-x: auto; padding: 2px 2px 8px;
-    scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch;
-  }
-  .recent-item {
-    flex: 0 0 96px; width: 96px; scroll-snap-align: start; border: none; background: transparent;
-    color: var(--text); font-family: inherit; cursor: pointer; padding: 0; text-align: left;
-  }
-  .recent-thumb {
-    width: 96px; height: 96px; border-radius: 14px; overflow: hidden; position: relative;
-    background: linear-gradient(135deg, rgba(56, 189, 248, 0.18), rgba(99, 102, 241, 0.2));
-    border: 1px solid var(--line); display: grid; place-items: center; font-size: 28px;
-  }
+  /* ---------- Dashboard ---------- */
+  .panel { animation: fadeUp .22s ease; }
+  .hero { margin-bottom: 14px; padding: 20px; }
+  .hero-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+  .user-chip { display: flex; align-items: center; gap: 11px; min-width: 0; }
+  .avatar { width: 44px; height: 44px; border-radius: 50%; flex: 0 0 44px; background: linear-gradient(135deg, #22d3ee, #6366f1); display: grid; place-items: center; font-weight: 800; font-size: 17px; color: #fff; }
+  .user-name { font-weight: 800; font-size: 16px; line-height: 1.25; }
+  .user-sub { color: var(--muted); font-size: 12.5px; word-break: break-word; }
+  .phase-pill { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 999px; background: rgba(52, 211, 153, 0.10); border: 1px solid rgba(52, 211, 153, 0.30); color: #a7f3d0; font-size: 12.5px; font-weight: 700; }
+  .phase-pill .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 4px rgba(52, 211, 153, 0.16); }
+  .phase-pill.busy { background: rgba(56, 189, 248, 0.12); border-color: rgba(56, 189, 248, 0.35); color: #bae6fd; }
+  .phase-pill.busy .dot { background: var(--accent); box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.18); animation: pulse 1.2s ease-in-out infinite; }
+  .phase-pill.warn { background: rgba(251, 191, 36, 0.10); border-color: rgba(251, 191, 36, 0.35); color: #fde68a; }
+  .phase-pill.warn .dot { background: var(--amber); box-shadow: 0 0 0 4px rgba(251, 191, 36, 0.16); }
+  .vault-panel { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; padding: 14px 16px; border-radius: 16px; background: linear-gradient(135deg, rgba(56, 189, 248, 0.08), rgba(99, 102, 241, 0.08)); border: 1px solid rgba(99, 132, 248, 0.20); }
+  .vault-left { min-width: 0; }
+  .vault-name { font-size: 19px; font-weight: 800; line-height: 1.3; word-break: break-word; }
+  .vault-device { color: var(--muted); font-size: 12.5px; margin-top: 2px; word-break: break-word; }
+  .control-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+  .control-bar .btn { flex: 0 0 auto; }
+  .next-scan { margin-left: auto; color: var(--muted); font-size: 12px; }
+  .notice { margin-top: 12px; padding: 10px 12px; border-radius: 12px; font-size: 12.5px; }
+  .notice.warn { background: rgba(251, 191, 36, 0.09); border: 1px solid rgba(251, 191, 36, 0.28); color: #fde68a; }
+  .progress-card { margin-bottom: 14px; padding: 15px 18px; }
+  .progress-head { display: flex; justify-content: space-between; gap: 10px; font-weight: 700; font-size: 14px; margin-bottom: 9px; }
+  .progress-bar { height: 8px; border-radius: 999px; background: rgba(148, 163, 184, 0.16); overflow: hidden; }
+  .progress-fill { height: 100%; width: 0%; border-radius: 999px; background: linear-gradient(90deg, #22d3ee, #6366f1); transition: width .4s ease; }
+  .progress-bar.indeterminate .progress-fill { width: 38% !important; animation: indet 1.25s ease-in-out infinite; }
+  @keyframes indet { 0% { transform: translateX(-110%); } 100% { transform: translateX(280%); } }
+  .progress-file { font-size: 12.5px; margin-top: 9px; word-break: break-all; color: #dbeafe; }
+  .progress-meta { color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+  .stat { display: flex; align-items: center; gap: 11px; padding: 15px 14px; min-width: 0; }
+  .stat-icon { width: 38px; height: 38px; flex: 0 0 38px; border-radius: 12px; background: rgba(56, 189, 248, 0.10); border: 1px solid rgba(56, 189, 248, 0.18); display: grid; place-items: center; font-size: 17px; }
+  .stat-num { font-weight: 800; font-size: 17px; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .stat-label { color: var(--muted); font-size: 11.5px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 0; align-items: start; }
+  .recent-strip { display: flex; gap: 10px; overflow-x: auto; padding: 2px 2px 8px; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; }
+  .recent-item { flex: 0 0 94px; width: 94px; scroll-snap-align: start; border: none; background: transparent; color: var(--text); font-family: inherit; cursor: pointer; padding: 0; text-align: left; }
+  .recent-thumb { width: 94px; height: 94px; border-radius: 14px; overflow: hidden; position: relative; background: linear-gradient(135deg, rgba(56, 189, 248, 0.16), rgba(99, 102, 241, 0.20)); border: 1px solid var(--line); display: grid; place-items: center; font-size: 26px; }
   .recent-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .recent-name { font-size: 11.5px; margin-top: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #cbd5e1; }
 
-  /* Gallery */
+  .profile-name { font-size: 21px; font-weight: 800; line-height: 1.25; word-break: break-word; margin: 4px 0 6px; }
+  .profile-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 12px 0; }
+  .profile-cell { background: var(--card-2); border: 1px solid var(--line); border-radius: 12px; padding: 9px 10px; min-width: 0; }
+  .profile-cell b { display: block; font-size: 14px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .profile-cell span { font-size: 11px; color: var(--muted); }
+  .tip-box { font-size: 12px; color: var(--muted); line-height: 1.7; background: rgba(56, 189, 248, 0.05); border: 1px dashed rgba(56, 189, 248, 0.22); border-radius: 12px; padding: 10px 12px; }
+
+  .logs-card { padding: 16px 18px; }
+  .log-box { background: rgba(4, 9, 20, 0.85); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; max-height: 235px; overflow-y: auto; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11.5px; line-height: 1.7; color: #b7c6df; white-space: pre-wrap; word-break: break-word; }
+  .log-line.err { color: #fca5a5; }
+  .log-line.ok { color: #86efac; }
+
+  /* ---------- Gallery ---------- */
   .gallery-head { margin-bottom: 14px; }
   .g-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+  .g-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
   .search-wrap { position: relative; margin-bottom: 11px; }
-  .search-wrap input { padding-left: 38px; }
-  .search-ico { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); opacity: 0.65; font-size: 14px; pointer-events: none; }
+  .search-wrap input { padding-left: 38px; padding-right: 38px; }
+  .search-ico { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); opacity: 0.6; font-size: 13px; pointer-events: none; }
+  .search-clear { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); width: 28px; height: 28px; border-radius: 8px; border: none; background: rgba(148, 163, 184, 0.12); color: #cbd5e1; cursor: pointer; font-size: 12px; display: grid; place-items: center; }
+  .device-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 9px; }
+  .device-label { font-size: 11.5px; color: var(--muted); font-weight: 700; white-space: nowrap; }
+  .device-chips { flex: 1; margin-bottom: 0 !important; padding-bottom: 4px !important; }
   .chips { display: flex; gap: 7px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 8px; scrollbar-width: none; }
   .chips::-webkit-scrollbar { display: none; }
-  .chip {
-    flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px;
-    background: rgba(148, 163, 184, 0.10); border: 1px solid rgba(148, 163, 184, 0.20);
-    color: #cbd5e1; padding: 7px 12px; border-radius: 999px; font-size: 13px; font-weight: 700;
-    font-family: inherit; cursor: pointer; white-space: nowrap; transition: background .15s, border-color .15s, color .15s;
-  }
-  .chip b { font-weight: 700; opacity: 0.75; font-size: 12px; }
-  .chip.active { background: linear-gradient(135deg, rgba(14, 165, 233, 0.9), rgba(99, 102, 241, 0.9)); border-color: transparent; color: #fff; }
+  .chip { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; background: rgba(148, 163, 184, 0.09); border: 1px solid rgba(148, 163, 184, 0.18); color: #cbd5e1; padding: 7px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 700; font-family: inherit; cursor: pointer; white-space: nowrap; transition: background .15s, border-color .15s, color .15s; max-width: 230px; }
+  .chip span.cl { overflow: hidden; text-overflow: ellipsis; }
+  .chip b { font-weight: 700; opacity: 0.7; font-size: 11.5px; }
+  .chip.active { background: linear-gradient(135deg, rgba(14, 165, 233, 0.92), rgba(99, 102, 241, 0.92)); border-color: transparent; color: #fff; }
   .chip.active b { opacity: 0.9; }
+  .chip.device-chip { background: rgba(99, 102, 241, 0.08); border-color: rgba(129, 140, 248, 0.24); color: #c7d2fe; }
+  .chip.device-chip.active { background: linear-gradient(135deg, rgba(99, 102, 241, 0.95), rgba(14, 165, 233, 0.9)); color: #fff; }
+  .chip.device-chip svg.ico { width: 13px; height: 13px; }
   .g-tools { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .g-tools select { padding-top: 9px; padding-bottom: 9px; font-size: 13px; }
-  .empty { text-align: center; padding: 36px 18px; color: var(--muted); }
-  .empty .big { font-size: 40px; margin-bottom: 8px; }
+  .g-tools select { padding-top: 9px; padding-bottom: 9px; font-size: 12.5px; }
+  .empty { text-align: center; padding: 38px 18px; color: var(--muted); }
+  .empty .big { font-size: 38px; margin-bottom: 8px; }
   .empty b { color: var(--text); display: block; margin-bottom: 4px; font-size: 16px; }
-
   .gallery-list { display: flex; flex-direction: column; gap: 16px; }
-  .g-day-head {
-    display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
-    padding: 2px 4px 8px; position: sticky; top: 0; z-index: 5;
-    background: linear-gradient(180deg, rgba(7, 13, 26, 0.94) 60%, rgba(7, 13, 26, 0));
-    backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
-  }
-  .g-day-title { font-size: 16px; font-weight: 800; margin-right: 8px; }
-  .g-day-date { font-size: 12.5px; color: var(--muted); }
+  .g-day-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 2px 4px 8px; position: sticky; top: 72px; z-index: 5; background: linear-gradient(180deg, rgba(6, 9, 19, 0.94) 60%, rgba(6, 9, 19, 0)); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  .g-day-title { font-size: 15.5px; font-weight: 800; margin-right: 8px; }
+  .g-day-date { font-size: 12px; color: var(--muted); }
   .g-day-count { font-size: 12px; color: var(--muted); white-space: nowrap; }
-  .g-grid {
-    display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px;
-  }
-  .g-item {
-    min-width: 0; content-visibility: auto; contain-intrinsic-size: 220px;
-    animation: fadeUp .2s ease;
-  }
-  .g-thumb {
-    position: relative; display: block; width: 100%; aspect-ratio: 1 / 1;
-    border-radius: 16px; overflow: hidden; cursor: pointer; padding: 0;
-    border: 1px solid var(--line);
-    background: linear-gradient(135deg, rgba(30, 48, 84, 0.9), rgba(17, 27, 48, 0.9));
-    transition: transform .12s ease, box-shadow .12s ease;
-  }
+  .g-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 12px; }
+  .g-item { min-width: 0; content-visibility: auto; contain-intrinsic-size: 228px; animation: fadeUp .2s ease; }
+  .g-thumb { position: relative; display: block; width: 100%; aspect-ratio: 1 / 1; border-radius: 16px; overflow: hidden; cursor: pointer; padding: 0; border: 1px solid var(--line); background: linear-gradient(135deg, rgba(30, 48, 84, 0.92), rgba(15, 24, 44, 0.94)); transition: transform .12s ease, box-shadow .12s ease, border-color .15s; }
+  .g-thumb:hover { border-color: rgba(56, 189, 248, 0.35); }
   .g-thumb:active { transform: scale(0.97); }
   .g-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; background: #0b1426; }
-  .g-thumb.noimg::after {
-    content: attr(data-ext);
-    position: absolute; inset: 0; display: grid; place-items: center;
-    font-weight: 900; font-size: 15px; letter-spacing: 1px; color: #dbeafe;
-    background: linear-gradient(135deg, rgba(56, 189, 248, 0.20), rgba(99, 102, 241, 0.26));
-    text-transform: uppercase; padding: 18px; text-align: center; word-break: break-word;
-  }
-  .g-thumb.noimg[data-kind="video"]::after { background: linear-gradient(135deg, rgba(244, 114, 182, 0.22), rgba(99, 102, 241, 0.30)); }
-  .g-thumb.noimg[data-kind="audio"]::after { background: linear-gradient(135deg, rgba(52, 211, 153, 0.22), rgba(14, 165, 233, 0.26)); }
-  .g-thumb.noimg[data-ext="pdf"]::after { background: linear-gradient(135deg, rgba(248, 113, 113, 0.28), rgba(190, 24, 93, 0.30)); color: #fee2e2; }
-  .g-thumb.noimg[data-ext="xls"]::after, .g-thumb.noimg[data-ext="xlsx"]::after, .g-thumb.noimg[data-ext="csv"]::after { background: linear-gradient(135deg, rgba(52, 211, 153, 0.28), rgba(5, 150, 105, 0.30)); color: #d1fae5; }
-  .g-thumb.noimg[data-ext="doc"]::after, .g-thumb.noimg[data-ext="docx"]::after, .g-thumb.noimg[data-ext="txt"]::after { background: linear-gradient(135deg, rgba(96, 165, 250, 0.28), rgba(37, 99, 235, 0.30)); color: #dbeafe; }
-  .g-badge {
-    position: absolute; left: 8px; bottom: 8px; z-index: 2;
-    background: rgba(4, 9, 20, 0.72); color: #e2e8f0;
-    padding: 2px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 700;
-    border: 1px solid rgba(255,255,255,0.12); pointer-events: none; letter-spacing: 0.3px;
-  }
-  .g-badge.thumb-loading::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,0.3); border-top-color: #fff; animation: spin .8s linear infinite; margin-right: 4px; vertical-align: -1px; }
+  .g-fallback { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 5px; color: #cbd5e1; }
+  .g-thumb.noimg .g-fallback { display: flex; }
+  .g-thumb.noimg img { display: none; }
+  .g-ph-ico { width: 44px; height: 44px; border-radius: 13px; display: grid; place-items: center; background: rgba(56, 189, 248, 0.10); border: 1px solid rgba(56, 189, 248, 0.18); font-size: 21px; }
+  .g-fallback em { font-style: normal; font-size: 11px; font-weight: 800; letter-spacing: 0.5px; color: #9fb3d1; }
+  .g-badge { position: absolute; top: 8px; left: 8px; padding: 3px 7px; border-radius: 8px; background: rgba(4, 9, 20, 0.74); border: 1px solid rgba(148, 163, 184, 0.22); color: #e2e8f0; font-size: 10px; font-weight: 700; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  .g-badge.thumb-loading { animation: pulse 1.4s ease-in-out infinite; }
   .g-info { padding: 7px 3px 0; }
-  .g-name { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .g-meta { display: flex; flex-direction: column; gap: 1px; margin-top: 2px; color: var(--muted); font-size: 11px; line-height: 1.45; }
-  .g-meta span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .more-wrap { display: flex; justify-content: center; margin-top: 18px; }
+  .g-name { font-size: 12.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .g-meta { display: flex; flex-wrap: wrap; gap: 2px 8px; color: var(--muted); font-size: 10.5px; margin-top: 2px; }
+  .g-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+  .mini-tag { font-size: 10px; padding: 1px 6px; border-radius: 6px; background: rgba(99, 102, 241, 0.12); border: 1px solid rgba(129, 140, 248, 0.22); color: #c7d2fe; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mini-tag.remote { background: rgba(52, 211, 153, 0.08); border-color: rgba(52, 211, 153, 0.22); color: #a7f3d0; }
+  .more-wrap { display: flex; justify-content: center; margin-top: 16px; }
 
-  /* Bottom navigation */
-  .bottom-nav {
-    position: fixed; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom)); transform: translateX(-50%);
-    z-index: 40; display: flex; gap: 4px; padding: 6px;
-    background: rgba(10, 18, 34, 0.92); border: 1px solid rgba(148, 163, 184, 0.2);
-    border-radius: 22px; box-shadow: 0 18px 46px rgba(0, 0, 0, 0.55);
-    backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
-    max-width: calc(100vw - 24px);
-  }
-  .nav-btn {
-    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-    min-width: 72px; padding: 7px 12px; border-radius: 16px; border: none; background: transparent;
-    color: #93a4c3; font-family: inherit; font-size: 11.5px; font-weight: 700; cursor: pointer;
-    transition: background .15s, color .15s;
-  }
-  .nav-btn .nav-ico { font-size: 19px; line-height: 1.1; }
-  .nav-btn.active { background: linear-gradient(135deg, rgba(14, 165, 233, 0.22), rgba(99, 102, 241, 0.26)); color: #e0f2fe; box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.35); }
-  .nav-btn:active { transform: scale(0.96); }
-
-  /* Viewer */
-  .viewer {
-    position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center;
-    background: rgba(2, 5, 12, 0.86); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-    padding: 12px; animation: fadeIn .15s ease;
-  }
+  /* ---------- Viewer ---------- */
+  .viewer { position: fixed; inset: 0; z-index: 60; background: rgba(2, 5, 12, 0.78); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center; padding: 16px; animation: fadeIn .16s ease; }
   @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-  .viewer-card {
-    width: min(980px, 100%); max-height: 100%; display: flex; flex-direction: column;
-    background: #0b1426; border: 1px solid rgba(148, 163, 184, 0.22); border-radius: 20px;
-    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6); overflow: hidden;
-  }
+  .viewer-card { width: min(980px, 100%); max-height: 100%; display: flex; flex-direction: column; background: #0a1222; border: 1px solid var(--line-2); border-radius: 20px; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.62); overflow: hidden; }
   .viewer-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
-  .viewer-title { font-weight: 800; font-size: 14.5px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .v-close {
-    width: 34px; height: 34px; flex: 0 0 34px; border-radius: 50%; border: 1px solid rgba(148, 163, 184, 0.25);
-    background: rgba(148, 163, 184, 0.10); color: #e2e8f0; font-size: 15px; cursor: pointer;
-  }
-  .viewer-body {
-    flex: 1 1 auto; min-height: 180px; max-height: 62vh; overflow: auto;
-    display: flex; align-items: center; justify-content: center; background: #060b16;
-  }
-  .viewer-body img.viewer-img { display: block; max-width: 100%; max-height: 62vh; object-fit: contain; }
-  .viewer-body video.viewer-video { display: block; width: 100%; max-height: 62vh; background: #000; }
-  .viewer-body iframe.pdf-frame { width: 100%; height: 62vh; border: none; background: #fff; }
-  .viewer-audio { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 30px 18px; width: 100%; }
-  .viewer-audio .art { width: 110px; height: 110px; border-radius: 28px; display: grid; place-items: center; font-size: 52px; background: linear-gradient(135deg, rgba(52, 211, 153, 0.3), rgba(14, 165, 233, 0.35)); border: 1px solid var(--line); }
-  .viewer-audio audio { width: min(520px, 100%); }
-  .viewer-doc { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 34px 18px; text-align: center; color: var(--muted); }
-  .viewer-doc .doc-ico { width: 104px; height: 104px; border-radius: 26px; display: grid; place-items: center; font-size: 44px; background: linear-gradient(135deg, rgba(56, 189, 248, 0.2), rgba(99, 102, 241, 0.28)); border: 1px solid var(--line); }
+  .viewer-title-wrap { min-width: 0; }
+  .viewer-title { font-weight: 800; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .viewer-sub { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .v-close { width: 34px; height: 34px; flex: 0 0 34px; border-radius: 50%; border: 1px solid var(--line-2); background: rgba(148, 163, 184, 0.10); color: #e2e8f0; font-size: 14px; cursor: pointer; }
+  .viewer-body { flex: 1 1 auto; min-height: 180px; max-height: 60vh; overflow: auto; display: flex; align-items: center; justify-content: center; background: #050a14; position: relative; }
+  .viewer-body img.viewer-img { display: block; max-width: 100%; max-height: 60vh; object-fit: contain; }
+  .viewer-body video.viewer-video { display: block; width: 100%; max-height: 60vh; background: #000; }
+  .viewer-media-wrap { position: relative; width: 100%; min-height: 220px; display: flex; align-items: center; justify-content: center; }
+  .viewer-wait { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 12.5px; text-align: center; padding: 16px; pointer-events: none; }
+  .viewer-media-wrap img.viewer-img { position: relative; z-index: 1; }
+  .viewer-audio { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 30px 18px; width: 100%; }
+  .viewer-audio .art { width: 110px; height: 110px; border-radius: 28px; display: grid; place-items: center; font-size: 44px; background: linear-gradient(135deg, rgba(56, 189, 248, 0.2), rgba(99, 102, 241, 0.28)); border: 1px solid rgba(99, 132, 248, 0.26); }
+  .viewer-audio audio { width: min(440px, 100%); }
+  .viewer-body iframe.pdf-frame { width: 100%; height: 58vh; border: none; background: #fff; }
+  .viewer-doc { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 30px 20px; text-align: center; color: var(--muted); font-size: 12.5px; }
+  .viewer-doc .doc-ico { width: 72px; height: 72px; border-radius: 20px; display: grid; place-items: center; font-size: 32px; background: rgba(56, 189, 248, 0.10); border: 1px solid rgba(56, 189, 248, 0.2); }
+  .viewer-doc b { color: var(--text); font-size: 14px; word-break: break-all; }
   .viewer-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--line); }
-  .viewer-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
-  .viewer-meta { padding: 0 14px 14px; color: var(--muted); font-size: 12px; }
-  .viewer-meta summary { cursor: pointer; color: #7dd3fc; font-weight: 700; padding: 4px 0; }
-  .meta-grid { display: grid; grid-template-columns: 1fr; gap: 4px; margin-top: 6px; }
-  .meta-row { display: flex; gap: 8px; }
-  .meta-row b { flex: 0 0 92px; color: #cbd5e1; font-weight: 700; }
-  .meta-row span { word-break: break-all; }
+  .viewer-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+  .viewer-meta { padding: 4px 14px 13px; border-top: 1px solid var(--line); max-height: 170px; overflow-y: auto; }
+  .viewer-meta summary { cursor: pointer; font-size: 12px; color: #a5b4fc; font-weight: 700; padding: 8px 0 4px; }
+  .meta-row { display: flex; gap: 10px; padding: 4px 0; font-size: 12px; border-bottom: 1px dashed rgba(148, 163, 184, 0.12); }
+  .meta-row:last-child { border-bottom: none; }
+  .meta-row b { flex: 0 0 104px; color: var(--muted); font-weight: 600; }
+  .meta-row span { min-width: 0; word-break: break-word; }
 
-  footer { text-align: center; color: #6b7d9c; font-size: 12px; margin-top: 22px; line-height: 1.8; }
+  /* ---------- Folders ---------- */
+  .profile-strip { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 9px 12px; border-radius: 12px; background: rgba(99, 102, 241, 0.08); border: 1px solid rgba(129, 140, 248, 0.20); margin-bottom: 12px; font-size: 12.5px; }
+  .profile-strip b { color: #c7d2fe; }
+  .folder-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; max-height: 360px; overflow-y: auto; }
+  .folder-item { display: flex; align-items: center; gap: 10px; background: var(--card-2); border: 1px solid var(--line); border-radius: 13px; padding: 9px 9px 9px 11px; }
+  .folder-ico { width: 34px; height: 34px; flex: 0 0 34px; border-radius: 10px; display: grid; place-items: center; background: rgba(56, 189, 248, 0.10); border: 1px solid rgba(56, 189, 248, 0.18); color: #7dd3fc; }
+  .folder-ico svg.ico { width: 17px; height: 17px; }
+  .folder-main { flex: 1 1 auto; min-width: 0; }
+  .folder-path { font-size: 12.5px; word-break: break-all; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .folder-meta { font-size: 11px; color: var(--muted); margin-top: 1px; }
+  .icon-btn { background: rgba(248, 113, 113, 0.09); border: 1px solid rgba(248, 113, 113, 0.24); color: #fca5a5; width: 30px; height: 30px; flex: 0 0 30px; border-radius: 9px; cursor: pointer; display: grid; place-items: center; }
+  .icon-btn svg.ico { width: 14px; height: 14px; }
+  .add-folder { display: flex; gap: 8px; margin-bottom: 9px; }
+  .add-folder input { flex: 1; font-size: 13.5px; }
+  .quick-chips { display: flex; flex-wrap: wrap; gap: 7px; margin: 4px 0 11px; }
+  .quick-chip { background: rgba(56, 189, 248, 0.08); border: 1px dashed rgba(56, 189, 248, 0.32); color: #bae6fd; padding: 5px 10px; border-radius: 999px; font-size: 12px; font-family: inherit; cursor: pointer; }
+  .quick-chip:active { transform: scale(0.97); }
+
+  /* ---------- Settings ---------- */
+  .set-group { margin: 4px 0 8px; font-size: 11px; letter-spacing: 0.8px; text-transform: uppercase; color: #a5b4fc; font-weight: 800; }
+  .set-group:not(:first-of-type) { margin-top: 18px; padding-top: 14px; border-top: 1px dashed var(--line); }
+  .set-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px dashed rgba(148, 163, 184, 0.12); }
+  .set-row:last-of-type { border-bottom: none; }
+  .set-row.col { flex-direction: column; align-items: stretch; gap: 7px; }
+  .set-title { font-size: 13.5px; font-weight: 700; }
+  .set-row input[type="number"] { width: 78px; padding: 8px 9px; text-align: center; }
+  .set-row input[type="text"] { width: 158px; padding: 8px 10px; font-size: 13.5px; }
+  .set-row select { width: 172px; padding: 8px 30px 8px 10px; font-size: 13px; }
+  .inline { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+  .save-row { margin-top: 14px; display: flex; justify-content: flex-end; gap: 8px; }
+  .about-text { color: var(--muted); font-size: 12.5px; line-height: 1.9; }
+
+  /* ---------- Nav, footer, toast ---------- */
+  .bottom-nav { position: fixed; left: 50%; bottom: calc(12px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 40; display: flex; align-items: center; gap: 4px; padding: 6px; border-radius: 22px; background: rgba(9, 15, 29, 0.92); border: 1px solid var(--line-2); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); box-shadow: 0 16px 44px rgba(0, 0, 0, 0.5); }
+  .nav-btn { display: inline-flex; align-items: center; gap: 6px; border: none; background: transparent; color: #9fb0cd; font-family: inherit; font-size: 12.5px; font-weight: 700; padding: 9px 14px; border-radius: 16px; cursor: pointer; min-width: 68px; justify-content: center; transition: background .15s, color .15s; }
+  .nav-ico { width: 18px; height: 18px; display: inline-grid; place-items: center; }
+  .nav-ico svg.ico { width: 18px; height: 18px; }
+  .nav-btn.active { background: linear-gradient(135deg, rgba(14, 165, 233, 0.92), rgba(99, 102, 241, 0.92)); color: #fff; box-shadow: 0 8px 20px rgba(56, 189, 248, 0.22); }
+  footer { margin-top: 26px; padding: 14px 4px 0; border-top: 1px solid var(--line); color: var(--muted); font-size: 11.5px; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
   footer a { color: #7dd3fc; text-decoration: none; }
+  .toast { position: fixed; left: 50%; bottom: calc(var(--nav-h) + 34px + env(safe-area-inset-bottom)); transform: translateX(-50%) translateY(16px); z-index: 80; max-width: min(92vw, 480px); padding: 10px 15px; border-radius: 13px; background: rgba(12, 22, 42, 0.96); border: 1px solid rgba(56, 189, 248, 0.35); color: #e0f2fe; font-size: 13px; font-weight: 600; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; text-align: center; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .toast.error { border-color: rgba(248, 113, 113, 0.45); color: #fecaca; }
 
-  .toast {
-    position: fixed; left: 50%; bottom: calc(var(--nav-h) + 24px); transform: translate(-50%, 20px);
-    max-width: min(92vw, 520px);
-    background: #0f1d36; border: 1px solid rgba(56, 189, 248, 0.4); color: #e0f2fe;
-    padding: 11px 16px; border-radius: 13px; font-size: 13.5px; font-weight: 600;
-    box-shadow: 0 16px 40px rgba(0,0,0,0.5); opacity: 0; pointer-events: none;
-    transition: opacity .2s, transform .2s; z-index: 80; text-align: center;
+  /* ---------- Responsive ---------- */
+  @media (min-width: 860px) {
+    .top-nav { display: flex; }
+    .bottom-nav { display: none; }
+    main { padding-bottom: 40px; }
+    .toast { bottom: 26px; }
+    .g-grid { grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); }
   }
-  .toast.show { opacity: 1; transform: translate(-50%, 0); }
-  .toast.error { border-color: rgba(248, 113, 113, 0.55); background: #2a1520; color: #fecaca; }
-
-  @media (max-width: 760px) {
-    main { padding: 14px 12px calc(96px + env(safe-area-inset-bottom)); }
+  @media (max-width: 720px) {
+    .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
     .grid2 { grid-template-columns: 1fr; }
-    .stats { grid-template-columns: 1fr 1fr; gap: 10px; }
-    .card { padding: 15px; border-radius: 16px; }
-    .hero-actions { width: 100%; }
-    .hero-actions .btn { flex: 1; }
-    .brand h1 { font-size: 19px; }
-    .vault-name { font-size: 19px; }
-    .set-row input[type="text"] { width: 132px; }
-    .set-row select { width: 140px; }
-    .login { padding: 19px; }
-    .row { flex-direction: column; }
-    .g-grid { grid-template-columns: repeat(auto-fill, minmax(105px, 1fr)); gap: 9px; }
-    .g-thumb { border-radius: 13px; }
-    .g-name { font-size: 12px; }
-    .g-meta { font-size: 10px; }
-    .nav-btn { min-width: 68px; padding: 7px 10px; }
+    .hero { padding: 16px; }
+    .card { padding: 15px; border-radius: 17px; }
+    .control-bar .btn { flex: 1 1 auto; }
+    .next-scan { margin-left: 0; width: 100%; }
+    .g-day-head { top: 64px; }
+    .set-row input[type="text"] { width: 136px; }
+    .set-row select { width: 148px; }
     .viewer { padding: 0; align-items: flex-end; }
     .viewer-card { width: 100%; max-height: 94vh; border-radius: 20px 20px 0 0; }
-    .viewer-body { max-height: 56vh; }
-    .viewer-body img.viewer-img, .viewer-body video.viewer-video { max-height: 56vh; }
-    .viewer-body iframe.pdf-frame { height: 56vh; }
-    .bottom-nav { bottom: calc(10px + env(safe-area-inset-bottom)); }
-    .toast { bottom: calc(var(--nav-h) + 20px); }
+    .viewer-body { max-height: 54vh; }
+    .viewer-body img.viewer-img, .viewer-body video.viewer-video { max-height: 54vh; }
+    .viewer-body iframe.pdf-frame { height: 52vh; }
+    .g-grid { grid-template-columns: repeat(auto-fill, minmax(126px, 1fr)); gap: 10px; }
+  }
+  @media (max-width: 420px) {
+    .brand .tag { display: none; }
+    .g-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+    .nav-btn { min-width: 62px; padding: 8px 10px; font-size: 12px; }
+    .folder-meta { font-size: 10.5px; }
   }
 </style>
 </head>
@@ -463,58 +383,75 @@
       </div>
       <div>
         <h1>MTBackup</h1>
-        <p class="tag">MTProto • Telegram Cloud Backup & Gallery</p>
+        <p class="tag">MTProto • Telegram Cloud Backup &amp; Gallery</p>
       </div>
     </div>
-    <span class="badge" id="versionBadge">v{{VERSION}}</span>
+    <nav id="topNav" class="top-nav" aria-label="প্রধান মেনু">
+      <button class="nav-btn active" type="button" data-tab="home"><span class="nav-ico"><svg class="ico" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg></span>হোম</button>
+      <button class="nav-btn" type="button" data-tab="gallery"><span class="nav-ico"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="m4 17 5-4.5 3.5 3 2.5-2.2L20 18"/></svg></span>গ্যালারি</button>
+      <button class="nav-btn" type="button" data-tab="folders"><span class="nav-ico"><svg class="ico" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.2h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg></span>ফোল্ডার</button>
+      <button class="nav-btn" type="button" data-tab="settings"><span class="nav-ico"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.56 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.56-1.11 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h.08A1.7 1.7 0 0 0 10 4.09V4a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.08A1.7 1.7 0 0 0 19.91 11H20a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1Z"/></svg></span>সেটিংস</button>
+    </nav>
+    <div class="top-right">
+      <span class="badge" id="versionBadge">v{{VERSION}}</span>
+    </div>
   </header>
 
   <!-- ================= LOGIN ================= -->
-  <section id="loginView" class="card login hidden">
-    <div class="login-head">
-      <span class="step-pill" id="stepPill">ধাপ ১/২</span>
-      <h2 id="loginTitle">Telegram-এ লগইন করুন</h2>
-      <p id="loginSub">আপনার ফোন নাম্বার দিন — Telegram অ্যাপে বা SMS-এ একটি কোড যাবে। কোড দিয়ে লগইন করলেই স্বয়ংক্রিয় ব্যাকআপ চালু হয়ে যাবে।</p>
+  <section id="loginView" class="login-wrap hidden">
+    <div class="card login">
+      <div class="login-art" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M7 18h10.2a4.3 4.3 0 0 0 .9-8.5A6.2 6.2 0 0 0 6 8.4 4.8 4.8 0 0 0 7 18Z"/>
+          <path d="M12 16.5v-5.2"/><path d="m9.8 13.3 2.2-2.2 2.2 2.2"/>
+        </svg>
+      </div>
+      <div class="login-head">
+        <span class="step-pill" id="stepPill">ধাপ ১/২</span>
+        <h2 id="loginTitle">Telegram-এ লগইন করুন</h2>
+        <p class="login-sub" id="loginSub">আপনার ফোন নাম্বার দিন — Telegram অ্যাপে বা SMS-এ একটি কোড যাবে। কোড দিয়ে লগইন করলেই স্বয়ংক্রিয় ব্যাকআপ চালু হয়ে যাবে।</p>
+      </div>
+
+      <form id="phoneForm" class="form hidden" autocomplete="off">
+        <label for="phoneInput">ফোন নাম্বার (দেশের কোডসহ)</label>
+        <input id="phoneInput" type="tel" inputmode="tel" placeholder="+8801712345678" autocomplete="tel">
+        <button class="btn primary" type="submit" id="phoneBtn">কোড পাঠান</button>
+      </form>
+
+      <form id="codeForm" class="form hidden" autocomplete="off">
+        <p class="hint" id="codeHint">Telegram কোড পাঠিয়েছে</p>
+        <label for="codeInput">লগইন কোড</label>
+        <input id="codeInput" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="•••••" maxlength="8">
+        <button class="btn primary" type="submit" id="codeBtn">লগইন করুন</button>
+        <div class="form-links">
+          <button type="button" class="link" id="resendBtn">কোড আবার পাঠান</button>
+          <button type="button" class="link" id="changePhoneBtn">নাম্বার পরিবর্তন করুন</button>
+        </div>
+      </form>
+
+      <form id="passwordForm" class="form hidden" autocomplete="off">
+        <p class="hint">আপনার অ্যাকাউন্টে দুই-ধাপ যাচাই (2FA) চালু আছে। পাসওয়ার্ড দিলেই লগইন সম্পন্ন হবে।</p>
+        <label for="passwordInput">2FA পাসওয়ার্ড</label>
+        <input id="passwordInput" type="password" autocomplete="current-password" placeholder="পাসওয়ার্ড">
+        <button class="btn primary" type="submit" id="passwordBtn">লগইন সম্পন্ন করুন</button>
+        <div class="form-links">
+          <button type="button" class="link" id="restartBtn">শুরু থেকে শুরু করুন</button>
+        </div>
+      </form>
+
+      <details class="advanced">
+        <summary>উন্নত: নিজের API ID / API Hash (ঐচ্ছিক)</summary>
+        <p class="muted">ডিফল্টভাবে Telegram Desktop-এর পাবলিক API ব্যবহার হয়, তাই শুধু নাম্বার ও কোড দিলেই চলে। চাইলে my.telegram.org থেকে নিজের API ID ও API Hash দিতে পারেন।</p>
+        <div class="row">
+          <input id="apiIdInput" type="number" inputmode="numeric" placeholder="API ID">
+          <input id="apiHashInput" type="text" placeholder="API Hash" autocomplete="off">
+        </div>
+        <button class="btn subtle" id="saveApiBtn" type="button">API সেটিংস সংরক্ষণ করুন</button>
+      </details>
+
+      <div class="connecting" id="connectingNote"><span class="spinner"></span><span id="connectingText">Telegram সার্ভারের সাথে সংযোগ হচ্ছে…</span></div>
+      <p class="muted small" style="margin:14px 0 0">🔒 সেশন ও সেটিংস শুধু এই ডিভাইসে থাকে। ফাইল সরাসরি আপনার Telegram ক্লাউডে যায়।</p>
     </div>
-
-    <form id="phoneForm" class="form hidden" autocomplete="off">
-      <label for="phoneInput">ফোন নাম্বার (দেশের কোডসহ)</label>
-      <input id="phoneInput" type="tel" inputmode="tel" placeholder="+8801712345678" autocomplete="tel">
-      <button class="btn primary" type="submit" id="phoneBtn">কোড পাঠান</button>
-    </form>
-
-    <form id="codeForm" class="form hidden" autocomplete="off">
-      <p class="hint" id="codeHint">Telegram কোড পাঠিয়েছে</p>
-      <label for="codeInput">লগইন কোড</label>
-      <input id="codeInput" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="•••••" maxlength="8">
-      <button class="btn primary" type="submit" id="codeBtn">লগইন করুন</button>
-      <div class="form-links">
-        <button type="button" class="link" id="resendBtn">কোড আবার পাঠান</button>
-        <button type="button" class="link" id="changePhoneBtn">নাম্বার পরিবর্তন করুন</button>
-      </div>
-    </form>
-
-    <form id="passwordForm" class="form hidden" autocomplete="off">
-      <p class="hint">আপনার অ্যাকাউন্টে দুই-ধাপ যাচাই (2FA) চালু আছে। পাসওয়ার্ড দিলেই লগইন সম্পন্ন হবে।</p>
-      <label for="passwordInput">2FA পাসওয়ার্ড</label>
-      <input id="passwordInput" type="password" autocomplete="current-password" placeholder="পাসওয়ার্ড">
-      <button class="btn primary" type="submit" id="passwordBtn">লগইন সম্পন্ন করুন</button>
-      <div class="form-links">
-        <button type="button" class="link" id="restartBtn">শুরু থেকে শুরু করুন</button>
-      </div>
-    </form>
-
-    <details class="advanced">
-      <summary>উন্নত: নিজের API ID / API Hash (ঐচ্ছিক)</summary>
-      <p class="muted">ডিফল্টভাবে Telegram Desktop-এর পাবলিক API ব্যবহার হয়, তাই শুধু নাম্বার ও কোড দিলেই চলে। চাইলে my.telegram.org থেকে নিজের API ID ও API Hash দিতে পারেন।</p>
-      <div class="row">
-        <input id="apiIdInput" type="number" inputmode="numeric" placeholder="API ID">
-        <input id="apiHashInput" type="text" placeholder="API Hash" autocomplete="off">
-      </div>
-      <button class="btn subtle" id="saveApiBtn" type="button">API সেটিংস সংরক্ষণ করুন</button>
-    </details>
-
-    <div class="connecting" id="connectingNote"><span class="spinner"></span><span id="connectingText">Telegram সার্ভারের সাথে সংযোগ হচ্ছে…</span></div>
   </section>
 
   <!-- ================= DASHBOARD ================= -->
@@ -533,17 +470,27 @@
           </div>
           <div class="phase-pill" id="phasePill"><span class="dot"></span><span id="phaseText">সক্রিয়</span></div>
         </div>
-        <div class="vault-row">
-          <div class="vault-info">
+        <div class="vault-panel">
+          <div class="vault-left">
             <div class="label">টেলিগ্রাম ক্লাউড ভল্ট</div>
             <div class="vault-name" id="vaultName">—</div>
             <div class="vault-device" id="vaultDevice">—</div>
           </div>
-          <div class="hero-actions">
-            <a id="vaultLink" class="btn subtle hidden" target="_blank" rel="noopener">Telegram-এ খুলুন ↗</a>
-            <button id="backupNowBtn" class="btn primary">এখনই ব্যাকআপ করুন</button>
-          </div>
+          <a id="vaultLink" class="btn subtle hidden" target="_blank" rel="noopener">Telegram-এ খুলুন ↗</a>
         </div>
+        <div class="control-bar">
+          <button id="pauseBtn" class="btn warn" type="button">
+            <svg class="ico" viewBox="0 0 24 24"><rect x="6.5" y="5" width="4" height="14" rx="1.2"/><rect x="13.5" y="5" width="4" height="14" rx="1.2"/></svg>ব্যাকআপ থামান
+          </button>
+          <button id="startBtn" class="btn success hidden" type="button">
+            <svg class="ico" viewBox="0 0 24 24"><path d="M7 5.5v13l11-6.5Z"/></svg>ব্যাকআপ শুরু করুন
+          </button>
+          <button id="backupNowBtn" class="btn primary" type="button">
+            <svg class="ico" viewBox="0 0 24 24"><path d="M12 4v11"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M5 19h14"/></svg>এখনই ব্যাকআপ
+          </button>
+          <span class="next-scan" id="nextScanText"></span>
+        </div>
+        <div id="pausedNote" class="notice warn hidden">⏸ ব্যাকআপ থামানো আছে — “ব্যাকআপ শুরু করুন” চাপা পর্যন্ত নতুন ফাইল আপলোড বা স্বয়ংক্রিয় স্ক্যান হবে না।</div>
       </div>
 
       <div class="card progress-card hidden" id="progressCard">
@@ -568,9 +515,22 @@
         <div id="recentStrip" class="recent-strip"><div class="muted small">এখনো কোনো ব্যাকআপ নেই</div></div>
       </div>
 
-      <div class="card logs-card">
-        <div class="card-head"><h3>📜 অ্যাক্টিভিটি লগ</h3><button class="link" id="refreshLogsBtn" type="button">রিফ্রেশ</button></div>
-        <div id="logBox" class="log-box"></div>
+      <div class="grid2" style="margin-top:14px">
+        <div class="card">
+          <div class="card-head"><h3>📱 ডিভাইস প্রোফাইল</h3><span class="badge">এই ফোন</span></div>
+          <div class="label">প্রোফাইলের নাম</div>
+          <div class="profile-name" id="profileName">—</div>
+          <div class="profile-grid">
+            <div class="profile-cell"><b id="profileFolders">0</b><span>ব্যাকআপ ফোল্ডার</span></div>
+            <div class="profile-cell"><b id="profileLastScan">—</b><span>শেষ স্ক্যান</span></div>
+            <div class="profile-cell"><b id="profileSync">—</b><span>ভল্ট সিঙ্ক</span></div>
+          </div>
+          <div class="tip-box">একই Telegram অ্যাকাউন্টে একাধিক ফোন লগইন করলে সবাই একই ভল্ট শেয়ার করে — প্রতিটি ফাইল <b>MTBackup/&lt;প্রোফাইল&gt;/&lt;ফোল্ডার&gt;/...</b> পথে যায়। গ্যালারিতে “সব ডিভাইস” বা আলাদা প্রোফাইল বেছে দেখা যায়। প্রোফাইলের নাম সেটিংস থেকে বদলানো যায়।</div>
+        </div>
+        <div class="card logs-card">
+          <div class="card-head"><h3>📜 অ্যাক্টিভিটি লগ</h3><button class="link" id="refreshLogsBtn" type="button">রিফ্রেশ</button></div>
+          <div id="logBox" class="log-box"></div>
+        </div>
       </div>
     </div>
 
@@ -582,18 +542,28 @@
             <div class="label">গ্যালারি</div>
             <div class="vault-name" id="gallerySummary">—</div>
           </div>
-          <button id="galleryRefreshBtn" class="btn subtle tiny" type="button">রিফ্রেশ</button>
+          <div class="g-actions">
+            <button id="gallerySyncBtn" class="btn subtle tiny" type="button" title="Telegram ভল্ট থেকে অন্য ডিভাইসের ফাইলও আনুন">
+              <svg class="ico" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.6-4.5"/><path d="M4 5v4h4"/><path d="M4 13a8 8 0 0 0 14.6 4.5"/><path d="M20 19v-4h-4"/></svg>সিঙ্ক
+            </button>
+            <button id="galleryRefreshBtn" class="btn ghost tiny" type="button">রিফ্রেশ</button>
+          </div>
         </div>
         <div class="search-wrap">
           <span class="search-ico">🔍</span>
-          <input id="gallerySearch" type="search" placeholder="ফাইলের নাম বা ফোল্ডার খুঁজুন…" autocomplete="off">
+          <input id="gallerySearch" type="search" placeholder="ফাইলের নাম, ফোল্ডার বা ডিভাইস খুঁজুন…" autocomplete="off">
+          <button id="searchClearBtn" class="search-clear hidden" type="button" aria-label="সার্চ মুছুন">✕</button>
+        </div>
+        <div class="device-bar">
+          <span class="device-label">ডিভাইস</span>
+          <div class="chips device-chips" id="galleryDevices"></div>
         </div>
         <div class="chips" id="galleryChips">
-          <button class="chip active" type="button" data-kind="all">সব <b id="cnt-all">0</b></button>
-          <button class="chip" type="button" data-kind="image">🖼️ ছবি <b id="cnt-image">0</b></button>
-          <button class="chip" type="button" data-kind="video">🎬 ভিডিও <b id="cnt-video">0</b></button>
-          <button class="chip" type="button" data-kind="audio">🎵 অডিও <b id="cnt-audio">0</b></button>
-          <button class="chip" type="button" data-kind="doc">📄 ডকুমেন্ট <b id="cnt-doc">0</b></button>
+          <button class="chip active" type="button" data-kind="all"><span class="cl">সব</span> <b id="cnt-all">0</b></button>
+          <button class="chip" type="button" data-kind="image"><span class="cl">🖼️ ছবি</span> <b id="cnt-image">0</b></button>
+          <button class="chip" type="button" data-kind="video"><span class="cl">🎬 ভিডিও</span> <b id="cnt-video">0</b></button>
+          <button class="chip" type="button" data-kind="audio"><span class="cl">🎵 অডিও</span> <b id="cnt-audio">0</b></button>
+          <button class="chip" type="button" data-kind="doc"><span class="cl">📄 ডকুমেন্ট</span> <b id="cnt-doc">0</b></button>
         </div>
         <div class="g-tools">
           <select id="gallerySort" aria-label="সাজান">
@@ -621,13 +591,17 @@
     <div id="tab-folders" class="panel hidden">
       <div class="card">
         <div class="card-head"><h3>📁 ব্যাকআপ ফোল্ডার</h3><span class="muted small" id="foldersCount"></span></div>
+        <div class="profile-strip">
+          <span class="label">প্রোফাইল</span><b id="foldersProfile">—</b>
+          <span class="muted small">→ Telegram: MTBackup/&lt;প্রোফাইল&gt;/&lt;ফোল্ডার&gt;/...</span>
+        </div>
         <div id="foldersList" class="folder-list"></div>
         <div class="add-folder">
           <input id="newFolderInput" type="text" placeholder="/storage/emulated/0/Documents" autocomplete="off">
           <button id="addFolderBtn" class="btn subtle" type="button">যোগ করুন</button>
         </div>
         <div id="quickFolders" class="quick-chips"></div>
-        <p class="muted small" style="margin:0">ফোন বা কম্পিউটারের যেকোনো ফোল্ডারের পূর্ণ পথ যোগ করা যায়। প্রতিটি ফোল্ডারের ভেতরের সাব-ফোল্ডারসহ হুবহু গঠন বজায় রেখে (folders → sub-folders → ফাইল) Telegram-এ আপলোড হয়; ক্যাপশনে রিমোট পাথ থাকে <code>MTBackup/&lt;ডিভাইস&gt;/&lt;ফোল্ডার&gt;/...</code>।</p>
+        <p class="muted small" style="margin:0; line-height:1.8">ফোন বা কম্পিউটারের যেকোনো ফোল্ডারের পূর্ণ পথ যোগ করা যায়। প্রতিটি ফোল্ডারের ভেতরের সাব-ফোল্ডারসহ হুবহু গঠন বজায় রেখে (folders → sub-folders → ফাইল) Telegram-এ আপলোড হয়। ফোল্ডার-ভিত্তিক ব্যাকআপে যেমন <code>Download</code> ফোল্ডার আলাদা যোগ করলে ফাইল যায় <code>MTBackup/&lt;প্রোফাইল&gt;/Download/...</code> পথে।</p>
       </div>
     </div>
 
@@ -635,6 +609,7 @@
     <div id="tab-settings" class="panel hidden">
       <div class="card" id="settingsCard">
         <div class="card-head"><h3>⚙️ সেটিংস</h3></div>
+        <div class="set-group">স্বয়ংক্রিয় ব্যাকআপ</div>
         <div class="set-row">
           <div><div class="set-title">স্বয়ংক্রিয় ব্যাকআপ</div><div class="muted small">নতুন ও পরিবর্তিত ফাইল নিজে নিজে আপলোড হবে</div></div>
           <label class="switch"><input type="checkbox" id="setAuto"><span></span></label>
@@ -656,29 +631,41 @@
           <label class="switch"><input type="checkbox" id="setManifest"><span></span></label>
         </div>
         <div class="set-row">
-          <div><div class="set-title">ভল্টের ধরন</div><div class="muted small">প্রাইভেট চ্যানেল (ফোল্ডার) অথবা Saved Messages</div></div>
-          <select id="setVault"><option value="channel">প্রাইভেট চ্যানেল</option><option value="saved">Saved Messages</option></select>
-        </div>
-        <div class="set-row">
           <div><div class="set-title">সর্বোচ্চ ফাইল সাইজ</div><div class="muted small">Telegram সীমা: ২ GB (ফ্রি) / ৪ GB (Premium)</div></div>
           <div class="inline"><input id="setMax" type="number" min="1" max="4000" step="1"><span class="muted small">MB</span></div>
         </div>
+
+        <div class="set-group">ডিভাইস প্রোফাইল ও ভল্ট</div>
         <div class="set-row">
-          <div><div class="set-title">ডিভাইসের নাম</div><div class="muted small">ব্যাকআপ ক্যাপশনে দেখানো হবে</div></div>
-          <input id="setDevice" type="text" maxlength="40" autocomplete="off">
+          <div><div class="set-title">ডিভাইসের নাম (প্রোফাইল)</div><div class="muted small">ক্যাপশনে <code>MTBackup/&lt;নাম&gt;/...</code> হিসেবে যায়; একাধিক ফোনে আলাদা নাম দিন</div></div>
+          <input id="setDevice" type="text" maxlength="40" autocomplete="off" placeholder="যেমন: Redmi Note 12">
         </div>
+        <div class="set-row">
+          <div><div class="set-title">ভল্টের ধরন</div><div class="muted small">প্রাইভেট চ্যানেল (সব ডিভাইস শেয়ার করে) অথবা Saved Messages</div></div>
+          <select id="setVault"><option value="channel">প্রাইভেট চ্যানেল</option><option value="saved">Saved Messages</option></select>
+        </div>
+
+        <div class="set-group">API ও নিরাপত্তা (ঐচ্ছিক)</div>
+        <div class="set-row col">
+          <div><div class="set-title">নিজের API ID / API Hash</div><div class="muted small">খালি রাখলে Telegram Desktop-এর পাবলিক API ব্যবহার হবে। বদলালে পরবর্তী লগইনে কার্যকর হবে।</div></div>
+          <div class="row" style="margin-bottom:0">
+            <input id="setApiId" type="text" inputmode="numeric" placeholder="API ID" autocomplete="off">
+            <input id="setApiHash" type="text" placeholder="API Hash" autocomplete="off">
+          </div>
+        </div>
+
         <div class="save-row"><button id="saveSettingsBtn" class="btn primary" type="button">সেটিংস সংরক্ষণ করুন</button></div>
       </div>
 
       <div class="card">
         <div class="card-head"><h3>ℹ️ অ্যাপ সম্পর্কে</h3><span class="badge" id="aboutVersion">v{{VERSION}}</span></div>
-        <div class="muted small" style="line-height: 1.9">
+        <div class="about-text">
           MTBackup — Telegram MTProto (user client) ক্লাউড ব্যাকআপ ও গ্যালারি।<br>
           ফাইল সরাসরি আপনার নিজের Telegram ভল্টে যায় — মাঝখানে কোনো সার্ভার নেই।<br>
           সেশন ও সেটিংস শুধু এই ডিভাইসে থাকে। লগআউট করলে সেশন মুছে যায়, ব্যাকআপ করা ফাইল Telegram-এ থেকে যায়।
         </div>
-        <div class="save-row" style="justify-content: flex-start; gap: 8px">
-          <button id="logoutBtn" class="btn ghost" type="button">লগআউট</button>
+        <div class="save-row" style="justify-content: flex-start">
+          <button id="logoutBtn" class="btn danger" type="button">লগআউট</button>
         </div>
       </div>
     </div>
@@ -690,19 +677,22 @@
   </footer>
 </main>
 
-<!-- Bottom navigation -->
+<!-- Bottom navigation (mobile) -->
 <nav id="bottomNav" class="bottom-nav hidden" aria-label="প্রধান মেনু">
-  <button class="nav-btn active" type="button" data-tab="home"><span class="nav-ico">🏠</span>হোম</button>
-  <button class="nav-btn" type="button" data-tab="gallery"><span class="nav-ico">🖼️</span>গ্যালারি</button>
-  <button class="nav-btn" type="button" data-tab="folders"><span class="nav-ico">📁</span>ফোল্ডার</button>
-  <button class="nav-btn" type="button" data-tab="settings"><span class="nav-ico">⚙️</span>সেটিংস</button>
+  <button class="nav-btn active" type="button" data-tab="home"><span class="nav-ico"><svg class="ico" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg></span>হোম</button>
+  <button class="nav-btn" type="button" data-tab="gallery"><span class="nav-ico"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="m4 17 5-4.5 3.5 3 2.5-2.2L20 18"/></svg></span>গ্যালারি</button>
+  <button class="nav-btn" type="button" data-tab="folders"><span class="nav-ico"><svg class="ico" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.2h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg></span>ফোল্ডার</button>
+  <button class="nav-btn" type="button" data-tab="settings"><span class="nav-ico"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.56 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.56-1.11 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h.08A1.7 1.7 0 0 0 10 4.09V4a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.08A1.7 1.7 0 0 0 19.91 11H20a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1Z"/></svg></span>সেটিংস</button>
 </nav>
 
 <!-- Gallery viewer -->
 <div id="viewer" class="viewer hidden" role="dialog" aria-modal="true">
   <div class="viewer-card">
     <div class="viewer-head">
-      <div class="viewer-title" id="viewerTitle">—</div>
+      <div class="viewer-title-wrap">
+        <div class="viewer-title" id="viewerTitle">—</div>
+        <div class="viewer-sub" id="viewerSub"></div>
+      </div>
       <button class="v-close" id="viewerClose" type="button" aria-label="বন্ধ করুন">✕</button>
     </div>
     <div class="viewer-body" id="viewerBody"></div>
@@ -736,7 +726,6 @@
   let lastFoldersKey = '';
   let lastLogsKey = '';
   let logsInitialized = false;
-  let timer = null;
   let lastFilesCount = -1;
   let reloadTimer = null;
   let activeTab = 'home';
@@ -844,35 +833,16 @@
 
   /* ---------------- Date helpers ---------------- */
   function pad2(n) { return (n < 10 ? '0' : '') + n; }
-
-  function dayKeyOfDate(d) {
-    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
-  }
-
-  function epochToDate(sec) {
-    sec = Number(sec) || 0;
-    if (sec <= 0) return null;
-    return new Date(sec * 1000);
-  }
-
-  function isoToDate(iso) {
-    if (!iso) return null;
-    const d = new Date(iso);
-    return isNaN(d.getTime()) ? null : d;
-  }
-
+  function dayKeyOfDate(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+  function epochToDate(sec) { sec = Number(sec) || 0; if (sec <= 0) return null; return new Date(sec * 1000); }
+  function isoToDate(iso) { if (!iso) return null; const d = new Date(iso); return isNaN(d.getTime()) ? null : d; }
   function bnDate(d, withYear) {
     if (!d) return '—';
     const o = { day: 'numeric', month: 'short' };
     if (withYear !== false) o.year = 'numeric';
     return d.toLocaleDateString('bn-BD', o);
   }
-
-  function bnTime(d) {
-    if (!d) return '';
-    return d.toLocaleTimeString('bn-BD', { hour: '2-digit', minute: '2-digit' });
-  }
-
+  function bnTime(d) { if (!d) return ''; return d.toLocaleTimeString('bn-BD', { hour: '2-digit', minute: '2-digit' }); }
   function dayLabel(d) {
     if (!d) return { title: 'অজানা তারিখ', sub: '' };
     const now = new Date();
@@ -884,7 +854,6 @@
     if (diffDays === 1) return { title: 'গতকাল', sub: full };
     return { title: d.toLocaleDateString('bn-BD', { weekday: 'long' }), sub: full };
   }
-
   function smartDay(sec) {
     const d = epochToDate(sec);
     if (!d) return '—';
@@ -896,7 +865,6 @@
     if (diffDays === 1) return 'গতকাল';
     return bnDate(d, d.getFullYear() !== now.getFullYear());
   }
-
   function smartUploaded(iso) {
     const d = isoToDate(iso);
     if (!d) return '—';
@@ -908,7 +876,6 @@
     if (diffDays === 1) return 'গতকাল ' + bnTime(d);
     return bnDate(d, d.getFullYear() !== now.getFullYear());
   }
-
   function fullDate(d) {
     if (!d) return '—';
     return d.toLocaleDateString('bn-BD', { day: 'numeric', month: 'long', year: 'numeric' }) + ', ' + bnTime(d);
@@ -919,7 +886,6 @@
     if (e) return e.length <= 5 ? e.toUpperCase() : e.toUpperCase().slice(0, 5);
     return (it.kind || 'file').toUpperCase();
   }
-
   function kindBadge(it) {
     const ext = (it.ext || '').toLowerCase();
     if (it.kind === 'video') return '▶ ভিডিও';
@@ -931,7 +897,6 @@
     if (ext === 'ppt' || ext === 'pptx') return '📽️ ' + extLabelOf(it);
     return extLabelOf(it);
   }
-
   function docEmoji(it) {
     const ext = (it.ext || '').toLowerCase();
     if (ext === 'pdf') return '📕';
@@ -942,6 +907,12 @@
     if (ext === 'apk') return '🤖';
     if (ext === 'html' || ext === 'htm' || ext === 'json' || ext === 'xml' || ext === 'js' || ext === 'css') return '🌐';
     return '📄';
+  }
+  function kindGlyph(it) {
+    if (it.kind === 'video') return '▶';
+    if (it.kind === 'audio') return '♫';
+    if (it.kind === 'image') return '🖼️';
+    return docEmoji(it);
   }
 
   /* ---------------- Login rendering ---------------- */
@@ -1016,6 +987,7 @@
   const phaseMap = {
     authorized: ['প্রস্তুত', ''],
     idle: ['সক্রিয়', ''],
+    paused: ['থামানো', 'warn'],
     scanning: ['ফাইল স্ক্যান হচ্ছে…', 'busy'],
     backing_up: ['ব্যাকআপ চলছে…', 'busy'],
     connecting: ['সংযোগ হচ্ছে…', 'warn'],
@@ -1041,6 +1013,28 @@
     ).join('');
   }
 
+  function renderFolders(s) {
+    const folders = s.folders || [];
+    const stats = s.folder_stats || {};
+    const fkey = JSON.stringify([folders, stats]);
+    $('foldersCount').textContent = folders.length + ' টি ফোল্ডার';
+    $('foldersProfile').textContent = s.device_name || '—';
+    if (fkey === lastFoldersKey) return;
+    lastFoldersKey = fkey;
+    $('foldersList').innerHTML = folders.length
+      ? folders.map((f) => {
+          const st = stats[f] || null;
+          const meta = st ? ((st.count || 0).toLocaleString('bn-BD') + ' টি ফাইল • ' + fmtBytes(st.bytes || 0)) : 'এখনো ব্যাকআপ হয়নি';
+          return '<div class="folder-item">' +
+            '<div class="folder-ico"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.2h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg></div>' +
+            '<div class="folder-main"><div class="folder-path">' + esc(f) + '</div><div class="folder-meta">' + esc(meta) + '</div></div>' +
+            '<button type="button" class="icon-btn" data-remove="' + esc(f) + '" title="সরান" aria-label="সরান"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M9 7V4.8h6V7"/><path d="M6.5 7l.9 12.2h9.2L17.5 7"/><path d="M10 11v5"/><path d="M14 11v5"/></svg></button>' +
+            '</div>';
+        }).join('')
+      : '<div class="muted small">কোনো ফোল্ডার নেই — নিচে একটি ফোল্ডারের পথ যোগ করুন।</div>';
+    renderQuickFolders(folders);
+  }
+
   function renderDash(s) {
     const u = s.user || {};
     const fullName = ((u.first_name || '') + ' ' + (u.last_name || '')).trim() || (u.username ? '@' + u.username : 'Telegram User');
@@ -1048,12 +1042,14 @@
     $('userSub').textContent = (u.username ? '@' + u.username + ' • ' : '') + (u.phone || s.phone || 'Telegram অ্যাকাউন্ট');
     $('avatar').textContent = (fullName || 'M').trim().charAt(0).toUpperCase();
 
-    const ph = phaseMap[s.phase] || [s.phase || '—', ''];
+    const paused = !!s.backup_paused || s.phase === 'paused';
+    const busy = s.phase === 'backing_up' || s.phase === 'scanning';
+    const ph = paused ? ['থামানো', 'warn'] : (phaseMap[s.phase] || [s.phase || '—', '']);
     $('phaseText').textContent = ph[0];
     $('phasePill').className = 'phase-pill' + (ph[1] ? ' ' + ph[1] : '');
 
     $('vaultName').textContent = s.vault_title || '—';
-    let dev = 'ডিভাইস: ' + (s.device_name || '—');
+    let dev = 'ডিভাইস প্রোফাইল: ' + (s.device_name || '—');
     if (s.vault_note) dev += ' • ' + s.vault_note;
     $('vaultDevice').textContent = dev;
     const link = $('vaultLink');
@@ -1064,12 +1060,20 @@
       link.classList.add('hidden');
     }
 
-    const busy = s.phase === 'backing_up' || s.phase === 'scanning';
-    $('backupNowBtn').disabled = busy;
-    $('backupNowBtn').textContent = busy ? 'চলছে…' : 'এখনই ব্যাকআপ করুন';
+    const pauseBtn = $('pauseBtn');
+    const startBtn = $('startBtn');
+    const nowBtn = $('backupNowBtn');
+    pauseBtn.classList.toggle('hidden', paused);
+    startBtn.classList.toggle('hidden', !paused);
+    nowBtn.classList.toggle('hidden', paused);
+    pauseBtn.disabled = false;
+    startBtn.disabled = false;
+    nowBtn.disabled = busy;
+    $('pausedNote').classList.toggle('hidden', !paused);
+    $('nextScanText').textContent = paused ? '⏸ থামানো অবস্থায় আছে' : nextScanText(s.next_scan);
 
     const pc = $('progressCard');
-    if (busy) {
+    if (busy && !paused) {
       pc.classList.remove('hidden');
       const bar = $('progressBar');
       if (s.phase === 'scanning') {
@@ -1101,16 +1105,14 @@
     $('statLast').title = s.last_backup || '';
     $('statFiles').title = nextScanText(s.next_scan) || '';
 
-    const folders = s.folders || [];
-    $('foldersCount').textContent = folders.length + ' টি ফোল্ডার';
-    const fkey = JSON.stringify(folders);
-    if (fkey !== lastFoldersKey) {
-      lastFoldersKey = fkey;
-      $('foldersList').innerHTML = folders.length
-        ? folders.map((f) => '<div class="folder-item"><span class="folder-path">' + esc(f) + '</span><button type="button" class="icon-btn" data-remove="' + esc(f) + '" title="সরান">✕</button></div>').join('')
-        : '<div class="muted small">কোনো ফোল্ডার নেই — নিচে একটি ফোল্ডারের পথ যোগ করুন।</div>';
-      renderQuickFolders(folders);
-    }
+    $('profileName').textContent = s.device_name || '—';
+    $('profileFolders').textContent = ((s.folders || []).length).toLocaleString('bn-BD') + ' টি';
+    $('profileLastScan').textContent = s.last_scan ? relTime(s.last_scan) : 'কখনো না';
+    $('profileLastScan').title = s.last_scan || '';
+    $('profileSync').textContent = s.vault_synced_at ? relTime(s.vault_synced_at) : 'কখনো না';
+    $('profileSync').title = s.vault_synced_at || '';
+
+    renderFolders(s);
 
     const activeInSettings = $('settingsCard').contains(document.activeElement);
     if (!settingsDirty && !activeInSettings) {
@@ -1122,6 +1124,9 @@
       $('setVault').value = s.vault_mode || 'channel';
       $('setMax').value = s.max_file_mb || 1900;
       $('setDevice').value = s.device_name || '';
+      $('setApiId').value = s.api_id || '';
+      $('setApiHash').value = '';
+      $('setApiHash').placeholder = s.api_hash_set ? 'সংরক্ষিত আছে (বদলাতে নতুন Hash লিখুন)' : 'API Hash';
     }
 
     if ((s.backed_up_files || 0) !== lastFilesCount) {
@@ -1171,11 +1176,12 @@
       renderLogin(s);
     } else {
       if (!wasAuthorized) {
-        // First transition to authorized: reset gallery state and load recent items.
         G.loaded = false;
         G.stale = true;
         G.items = [];
         G.counts = {};
+        G.devices = [];
+        G.device = '';
         G.lastGroupKey = '';
         $('galleryList').innerHTML = '';
         $('galleryEmpty').classList.add('hidden');
@@ -1207,7 +1213,8 @@
   const G = {
     items: [], total: 0, counts: {}, offset: 0, limit: 48, hasMore: false,
     kind: 'all', sort: 'taken', order: 'desc', q: '', loading: false, seq: 0,
-    loaded: false, stale: false, lastGroupKey: ''
+    loaded: false, stale: false, lastGroupKey: '',
+    device: '', devices: []
   };
   const ITEMS = {};
 
@@ -1219,7 +1226,26 @@
     const p = ['limit=' + G.limit, 'offset=' + offset, 'kind=' + encodeURIComponent(G.kind),
       'sort=' + encodeURIComponent(G.sort), 'order=' + encodeURIComponent(G.order)];
     if (G.q) p.push('q=' + encodeURIComponent(G.q));
+    if (G.device) p.push('device=' + encodeURIComponent(G.device));
     return '/api/gallery?' + p.join('&');
+  }
+
+  function renderDevices() {
+    const wrap = $('galleryDevices');
+    const list = (G.devices || []).slice();
+    if (G.device && !list.some((d) => d.name === G.device)) {
+      list.unshift({ name: G.device, count: 0, bytes: 0 });
+    }
+    let total = 0;
+    for (const d of (G.devices || [])) total += (d.count || 0);
+    let html = '<button class="chip device-chip' + (!G.device ? ' active' : '') + '" type="button" data-device="">' +
+      '<span class="cl">সব ডিভাইস</span> <b>' + total.toLocaleString('bn-BD') + '</b></button>';
+    for (const d of list) {
+      const active = G.device === d.name;
+      html += '<button class="chip device-chip' + (active ? ' active' : '') + '" type="button" data-device="' + esc(d.name) + '" title="' + esc(d.name) + '">' +
+        '<span class="cl">📱 ' + esc(d.name) + '</span> <b>' + (d.count || 0).toLocaleString('bn-BD') + '</b></button>';
+    }
+    wrap.innerHTML = html;
   }
 
   async function loadGallery(reset) {
@@ -1239,6 +1265,7 @@
       G.counts = res.counts || {};
       G.total = res.total || 0;
       G.hasMore = !!res.has_more;
+      G.devices = res.devices || [];
       const items = res.items || [];
       remember(items);
       if (reset) G.items = items.slice(); else G.items = G.items.concat(items);
@@ -1246,6 +1273,7 @@
       G.loaded = true;
       G.stale = false;
       renderCounts();
+      renderDevices();
       appendGallery(items, reset);
     } catch (e) {
       if (seq === G.seq) toast(e.message || 'গ্যালারি লোড ব্যর্থ', true);
@@ -1264,7 +1292,10 @@
     $('cnt-video').textContent = (c.video || 0).toLocaleString('bn-BD');
     $('cnt-audio').textContent = (c.audio || 0).toLocaleString('bn-BD');
     $('cnt-doc').textContent = (c.doc || 0).toLocaleString('bn-BD');
-    $('gallerySummary').textContent = (c.all || 0).toLocaleString('bn-BD') + ' টি ফাইল' + (c.bytes ? ' • ' + fmtBytes(c.bytes) : '');
+    let sum = (c.all || 0).toLocaleString('bn-BD') + ' টি ফাইল';
+    if (G.device) sum = G.device + ' • ' + sum;
+    if (c.bytes) sum += ' • ' + fmtBytes(c.bytes);
+    $('gallerySummary').textContent = sum;
   }
 
   function groupInfo(it) {
@@ -1285,18 +1316,20 @@
     const hasThumb = !!it.has_thumb;
     const needsPlaceholder = !hasThumb && !isImg;
     const label = kindBadge(it);
-    let inner = '';
-    if (!needsPlaceholder) {
-      inner = '<img loading="lazy" decoding="async" alt="" src="' + esc(thumbURL(it, false)) + '" onerror="this.parentNode.classList.add(\'noimg\');this.remove()">';
-    }
+    const imgHTML = needsPlaceholder ? '' :
+      '<img loading="lazy" decoding="async" alt="" src="' + esc(thumbURL(it, false)) + '" onerror="this.parentNode.classList.add(\'noimg\');this.remove()">';
+    const fallback = '<span class="g-fallback"><span class="g-ph-ico">' + esc(kindGlyph(it)) + '</span><em>' + esc(extLabelOf(it)) + '</em></span>';
     const badge = label ? '<span class="g-badge' + ((it.kind === 'video' || ext === 'pdf') && !hasThumb && !isImg ? ' thumb-loading' : '') + '">' + esc(label) + '</span>' : '';
     const taken = smartDay(it.taken_at);
     const up = smartUploaded(it.uploaded_at);
+    const deviceTag = it.device ? '<span class="mini-tag" title="ডিভাইস প্রোফাইল">📱 ' + esc(it.device) + '</span>' : '';
+    const remoteTag = it.remote ? '<span class="mini-tag remote" title="শুধু Telegram ভল্টে আছে">☁ ভল্ট</span>' : '';
     return '<article class="g-item" data-id="' + esc(it.id) + '">' +
-      '<button type="button" class="g-thumb' + (needsPlaceholder ? ' noimg' : '') + '" data-open="' + esc(it.id) + '" data-ext="' + esc(extLabelOf(it)) + '" data-kind="' + esc(it.kind) + '" aria-label="' + esc(it.name) + '">' + inner + badge + '</button>' +
+      '<button type="button" class="g-thumb' + (needsPlaceholder ? ' noimg' : '') + '" data-open="' + esc(it.id) + '" aria-label="' + esc(it.name) + '">' + fallback + imgHTML + badge + '</button>' +
       '<div class="g-info">' +
         '<div class="g-name" title="' + esc(it.name) + '">' + esc(it.name) + '</div>' +
-        '<div class="g-meta"><span title="তোলা/সর্বশেষ পরিবর্তনের তারিখ">🗓 ' + esc(taken) + '</span><span title="Telegram-এ আপলোডের তারিখ">☁ আপলোড: ' + esc(up) + '</span></div>' +
+        '<div class="g-meta"><span title="তোলা/সর্বশেষ পরিবর্তনের তারিখ">🗓 ' + esc(taken) + '</span><span title="Telegram-এ আপলোডের তারিখ">☁ ' + esc(up) + '</span></div>' +
+        '<div class="g-tags">' + deviceTag + remoteTag + '</div>' +
       '</div></article>';
   }
 
@@ -1307,10 +1340,10 @@
       list.innerHTML = '';
       $('galleryEmpty').classList.toggle('hidden', items.length > 0);
       if (!items.length) {
-        const searching = !!G.q || G.kind !== 'all';
+        const searching = !!G.q || G.kind !== 'all' || !!G.device;
         $('galleryEmptyTitle').textContent = searching ? 'কিছু পাওয়া যায়নি' : 'গ্যালারি খালি';
         $('galleryEmptyText').textContent = searching
-          ? 'অন্য কিছু লিখে খুঁজুন বা ফিল্টার বদলান।'
+          ? 'অন্য কিছু লিখে খুঁজুন বা ডিভাইস/ফিল্টার বদলান।'
           : 'ব্যাকআপ শুরু হলে এখানে সব ছবি, ভিডিও, অডিও ও ডকুমেন্ট দেখা যাবে।';
       }
     } else {
@@ -1328,7 +1361,6 @@
       const gi = groupInfo(it);
       if (gi.key !== curKey || !curGrid) {
         curKey = gi.key;
-        // New day section
         const section = document.createElement('section');
         section.className = 'g-day';
         section.setAttribute('data-day', gi.key);
@@ -1351,9 +1383,6 @@
     }
     flush();
     G.lastGroupKey = curKey;
-
-    // Cards that need browser/native generated thumbnails: attach data to DOM node
-    // (handled lazily by enqueueThumb in the next tick after insertion).
   }
 
   // Replace a placeholder with an <img> once a thumbnail has been generated.
@@ -1362,15 +1391,16 @@
     if (!it) return;
     const btn = document.querySelector('.g-thumb[data-open="' + id + '"]');
     if (!btn) return;
-    btn.classList.remove('noimg');
     let img = btn.querySelector('img');
     if (!img) {
       img = document.createElement('img');
       img.loading = 'lazy';
       img.decoding = 'async';
       img.alt = '';
-      btn.insertBefore(img, btn.firstChild);
+      btn.appendChild(img);
     }
+    btn.classList.remove('noimg');
+    img.onerror = function () { btn.classList.add('noimg'); this.remove(); };
     img.src = thumbURL(it, true);
     const badge = btn.querySelector('.g-badge');
     if (badge) badge.classList.remove('thumb-loading');
@@ -1384,8 +1414,6 @@
     if (!it || it.has_thumb || it._queued) return;
     const ext = (it.ext || '').toLowerCase();
     if (it.kind !== 'video' && ext !== 'pdf') return;
-    // Only local files can be read by the browser/native thumbnailer without
-    // downloading the whole file from Telegram first.
     if (!it.has_local) return;
     if (ext === 'pdf' && !(IS_ANDROID && NATIVE && typeof NATIVE.pdfThumb === 'function')) return;
     it._queued = true;
@@ -1411,7 +1439,6 @@
       } catch (e) {
         it._queued = false;
       }
-      // Yield to the UI thread between jobs.
       await new Promise((r) => setTimeout(r, 80));
     }
     thumbBusy = false;
@@ -1503,7 +1530,7 @@
         const showImg = it.has_thumb || it.kind === 'image';
         const thumb = showImg
           ? '<img loading="lazy" decoding="async" alt="" src="' + esc(thumbURL(it, false)) + '" onerror="this.remove()">'
-          : '<span>' + (it.kind === 'video' ? '🎬' : it.kind === 'audio' ? '🎵' : docEmoji(it)) + '</span>';
+          : '<span>' + esc(kindGlyph(it)) + '</span>';
         return '<button type="button" class="recent-item" data-recent="' + esc(it.id) + '">' +
           '<div class="recent-thumb">' + thumb + '</div>' +
           '<div class="recent-name">' + esc(it.name) + '</div></button>';
@@ -1521,7 +1548,6 @@
     let idx = -1;
     for (let i = 0; i < src.length; i++) if (src[i].id === id) { idx = i; break; }
     if (idx < 0) {
-      // Item may come from recent strip while the gallery list is filtered.
       for (const k in ITEMS) { if (k === id) { viewerList = [ITEMS[k]]; idx = 0; break; } }
     } else {
       viewerList = src;
@@ -1529,7 +1555,6 @@
     if (idx < 0) return;
     viewerIndex = idx;
     if (!viewerInHistory) {
-      // Push a history entry so the Android back button closes the viewer first.
       try { history.pushState({ mtViewer: 1 }, ''); viewerInHistory = true; } catch (e) {}
     }
     $('viewer').classList.remove('hidden');
@@ -1557,10 +1582,30 @@
     if (viewerInHistory) closeViewer(true);
   });
 
+  function viewerMetaHTML(it) {
+    const d = epochToDate(it.taken_at);
+    const up = isoToDate(it.uploaded_at);
+    let source = it.has_local ? 'হ্যাঁ — ডিভাইসে আছে' : (it.remote ? 'না — শুধু Telegram ভল্টে আছে (দরকারে ডাউনলোড হবে)' : 'না — ডিভাইস থেকে মুছে গেছে, Telegram থেকে আনা হবে');
+    let extra = '';
+    if (it.device) extra += '<div class="meta-row"><b>ডিভাইস প্রোফাইল</b><span>' + esc(it.device) + '</span></div>';
+    extra += '<div class="meta-row"><b>রিমোট পাথ</b><span>' + esc(it.remote_path || '—') + '</span></div>';
+    if (it.path) extra += '<div class="meta-row"><b>ডিভাইস পাথ</b><span>' + esc(it.path) + '</span></div>';
+    return '<details><summary>বিস্তারিত তথ্য</summary>' +
+      '<div class="meta-row"><b>সাইজ</b><span>' + esc(fmtBytes(it.size)) + (it.width ? ' • ' + esc(it.width + '×' + it.height) : '') + '</span></div>' +
+      '<div class="meta-row"><b>তোলা/পরিবর্তন</b><span>' + esc(fullDate(d)) + '</span></div>' +
+      '<div class="meta-row"><b>আপলোড</b><span>' + esc(fullDate(up)) + ' (' + esc(relTime(it.uploaded_at)) + ')</span></div>' +
+      extra +
+      '<div class="meta-row"><b>ধরন</b><span>' + esc(it.mime || it.kind) + '</span></div>' +
+      '<div class="meta-row"><b>ডিভাইসে আছে?</b><span>' + esc(source) + '</span></div>' +
+      '<div class="meta-row"><b>Telegram Msg</b><span>#' + esc(String(it.msg_id || '—')) + '</span></div>' +
+      '</details>';
+  }
+
   function renderViewer() {
     const it = viewerList[viewerIndex];
     if (!it) { closeViewer(); return; }
     $('viewerTitle').textContent = it.name;
+    $('viewerSub').textContent = (it.device ? '📱 ' + it.device + ' • ' : '') + extLabelOf(it) + ' • ' + fmtBytes(it.size);
     const body = $('viewerBody');
     const ext = (it.ext || '').toLowerCase();
     const mURL = mediaURL(it, false);
@@ -1569,7 +1614,8 @@
     let html = '';
 
     if (it.kind === 'image') {
-      html = '<img class="viewer-img" src="' + esc(mURL) + '" alt="' + esc(it.name) + '">';
+      html = '<div class="viewer-media-wrap"><div class="viewer-wait">' + (it.has_local ? 'লোড হচ্ছে…' : 'Telegram থেকে আনা হচ্ছে…') + '</div>' +
+        '<img class="viewer-img" alt="' + esc(it.name) + '" src="' + esc(mURL) + '" onload="this.previousElementSibling.remove()" onerror="this.previousElementSibling.textContent=\'ফাইলটি লোড করা যায়নি\'"></div>';
     } else if (it.kind === 'video') {
       html = '<video class="viewer-video" controls autoplay playsinline preload="metadata" src="' + esc(mURL) + '"></video>';
     } else if (it.kind === 'audio') {
@@ -1584,7 +1630,7 @@
     } else if (it.kind === 'doc' && /^(txt|md|log|csv|json)$/.test(ext) && !IS_ANDROID) {
       html = '<iframe class="pdf-frame" style="background:#0b1426" src="' + esc(mURL) + '" title="' + esc(it.name) + '"></iframe>';
     } else {
-      html = '<div class="viewer-doc"><div class="doc-ico">' + docEmoji(it) + '</div><b>' + esc(it.name) + '</b><span>' + esc(extLabelOf(it)) + ' ফাইল • ' + fmtBytes(it.size) + (IS_ANDROID ? ' — “খুলুন” চাপলে উপযুক্ত অ্যাপে খুলবে।' : ' — ডাউনলোড করে দেখুন।') + '</span></div>';
+      html = '<div class="viewer-doc"><div class="doc-ico">' + esc(docEmoji(it)) + '</div><b>' + esc(it.name) + '</b><span>' + esc(extLabelOf(it)) + ' ফাইল • ' + esc(fmtBytes(it.size)) + (IS_ANDROID ? ' — “খুলুন” চাপলে উপযুক্ত অ্যাপে খুলবে।' : ' — ডাউনলোড করে দেখুন।') + '</span></div>';
       showOpen = IS_ANDROID && !!it.has_local;
     }
     body.innerHTML = html;
@@ -1602,18 +1648,7 @@
       if (!ok) toast('ফাইলটি খোলা যায়নি — ফাইলটি ডিভাইসে আছে কিনা দেখুন', true);
     };
 
-    const d = epochToDate(it.taken_at);
-    const up = isoToDate(it.uploaded_at);
-    $('viewerMeta').innerHTML = '<details open><summary>বিস্তারিত তথ্য</summary><div class="meta-grid">' +
-      '<div class="meta-row"><b>সাইজ</b><span>' + esc(fmtBytes(it.size)) + (it.width ? ' • ' + it.width + '×' + it.height : '') + '</span></div>' +
-      '<div class="meta-row"><b>তোলা/পরিবর্তন</b><span>' + esc(fullDate(d)) + '</span></div>' +
-      '<div class="meta-row"><b>আপলোড</b><span>' + esc(fullDate(up)) + ' (' + esc(relTime(it.uploaded_at)) + ')</span></div>' +
-      '<div class="meta-row"><b>রিমোট পাথ</b><span>' + esc(it.remote_path || '—') + '</span></div>' +
-      '<div class="meta-row"><b>ডিভাইস পাথ</b><span>' + esc(it.path) + '</span></div>' +
-      '<div class="meta-row"><b>ধরন</b><span>' + esc(it.mime || it.kind) + '</span></div>' +
-      '<div class="meta-row"><b>ডিভাইসে আছে?</b><span>' + (it.has_local ? 'হ্যাঁ' : 'না — Telegram থেকে স্ট্রিম/ডাউনলোড হবে') + '</span></div>' +
-      '<div class="meta-row"><b>Telegram Msg</b><span>#' + esc(String(it.msg_id || '—')) + '</span></div>' +
-      '</div></details>';
+    $('viewerMeta').innerHTML = viewerMetaHTML(it);
 
     const prev = $('viewerPrev'), next = $('viewerNext');
     prev.disabled = viewerIndex <= 0;
@@ -1633,31 +1668,6 @@
     else if (ev.key === 'ArrowRight' && viewerIndex < viewerList.length - 1) { viewerIndex++; renderViewer(); }
   });
 
-  /* ---------------- Gallery events ---------------- */
-  $('galleryChips').addEventListener('click', (ev) => {
-    const chip = ev.target.closest('.chip');
-    if (!chip) return;
-    const kind = chip.getAttribute('data-kind');
-    if (kind === G.kind) return;
-    G.kind = kind;
-    document.querySelectorAll('#galleryChips .chip').forEach((c) => c.classList.toggle('active', c === chip));
-    loadGallery(true);
-  });
-
-  let searchTimer = null;
-  $('gallerySearch').addEventListener('input', () => {
-    clearTimeout(searchTimer);
-    searchTimer = setTimeout(() => {
-      G.q = $('gallerySearch').value.trim();
-      loadGallery(true);
-    }, 320);
-  });
-
-  $('gallerySort').addEventListener('change', () => { G.sort = $('gallerySort').value; loadGallery(true); });
-  $('galleryOrder').addEventListener('change', () => { G.order = $('galleryOrder').value; loadGallery(true); });
-  $('galleryRefreshBtn').addEventListener('click', () => { loadGallery(true); loadRecent(); toast('গ্যালারি রিফ্রেশ হচ্ছে…'); });
-  $('galleryMoreBtn').addEventListener('click', () => loadGallery(false));
-
   $('galleryList').addEventListener('click', (ev) => {
     const btn = ev.target.closest('[data-open]');
     if (!btn) return;
@@ -1668,15 +1678,77 @@
     const btn = ev.target.closest('[data-recent]');
     if (!btn) return;
     const id = btn.getAttribute('data-recent');
-    const list = Object.keys(ITEMS).length ? null : null;
     openViewerById(id, null);
-    // For recent items not in the current gallery filter, fall back to a single-item viewer list.
     if (viewerIndex >= 0 && viewerList[viewerIndex] && viewerList[viewerIndex].id !== id) {
       viewerList = [ITEMS[id]]; viewerIndex = 0; renderViewer();
     }
   });
 
-  // Infinite scroll: load the next chunk when nearing the bottom of the gallery.
+  /* ---------------- Gallery controls ---------------- */
+  $('galleryChips').addEventListener('click', (ev) => {
+    const chip = ev.target.closest('[data-kind]');
+    if (!chip) return;
+    const k = chip.getAttribute('data-kind');
+    if (k === G.kind) return;
+    G.kind = k;
+    document.querySelectorAll('#galleryChips .chip').forEach((c) => c.classList.toggle('active', c === chip));
+    loadGallery(true);
+  });
+
+  $('galleryDevices').addEventListener('click', (ev) => {
+    const chip = ev.target.closest('[data-device]');
+    if (!chip) return;
+    const d = chip.getAttribute('data-device') || '';
+    if (d === G.device) return;
+    G.device = d;
+    loadGallery(true);
+  });
+
+  let searchTimer = null;
+  $('gallerySearch').addEventListener('input', () => {
+    G.q = $('gallerySearch').value.trim();
+    $('searchClearBtn').classList.toggle('hidden', !G.q);
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => loadGallery(true), 260);
+  });
+  $('searchClearBtn').addEventListener('click', () => {
+    $('gallerySearch').value = '';
+    G.q = '';
+    $('searchClearBtn').classList.add('hidden');
+    loadGallery(true);
+  });
+  $('gallerySort').addEventListener('change', () => {
+    G.sort = $('gallerySort').value;
+    loadGallery(true);
+  });
+  $('galleryOrder').addEventListener('change', () => {
+    G.order = $('galleryOrder').value;
+    loadGallery(true);
+  });
+  $('galleryRefreshBtn').addEventListener('click', () => {
+    G.stale = true;
+    loadGallery(true);
+    loadRecent();
+  });
+  $('gallerySyncBtn').addEventListener('click', async () => {
+    const btn = $('gallerySyncBtn');
+    setBusy(btn, true, 'সিঙ্ক হচ্ছে…');
+    try {
+      const res = await api('/api/gallery/sync', {});
+      toast(res.message || 'ভল্ট সিঙ্ক সম্পন্ন হয়েছে');
+      if (res.status) render(res.status);
+      await refresh();
+      G.stale = true;
+      loadGallery(true);
+      loadRecent();
+    } catch (e) {
+      toast(e.message, true);
+    } finally {
+      setBusy(btn, false);
+    }
+  });
+  $('galleryMoreBtn').addEventListener('click', () => loadGallery(false));
+
   let scrollTick = false;
   window.addEventListener('scroll', () => {
     if (scrollTick) return;
@@ -1810,11 +1882,36 @@
 
   /* ---------------- Dashboard actions ---------------- */
   $('backupNowBtn').addEventListener('click', async () => {
+    const btn = $('backupNowBtn');
+    setBusy(btn, true, 'শুরু হচ্ছে…');
     try {
       const res = await api('/api/backup/now', {});
       toast(res.message || 'ব্যাকআপ শুরু হচ্ছে…');
       await refresh();
     } catch (e) { toast(e.message, true); }
+    finally { setBusy(btn, false); }
+  });
+
+  $('pauseBtn').addEventListener('click', async () => {
+    const btn = $('pauseBtn');
+    setBusy(btn, true, 'থামছে…');
+    try {
+      const res = await api('/api/backup/pause', {});
+      toast(res.message || 'ব্যাকআপ থামানো হয়েছে');
+      await refresh();
+    } catch (e) { toast(e.message, true); }
+    finally { setBusy(btn, false); }
+  });
+
+  $('startBtn').addEventListener('click', async () => {
+    const btn = $('startBtn');
+    setBusy(btn, true, 'শুরু হচ্ছে…');
+    try {
+      const res = await api('/api/backup/start', {});
+      toast(res.message || 'ব্যাকআপ শুরু হয়েছে');
+      await refresh();
+    } catch (e) { toast(e.message, true); }
+    finally { setBusy(btn, false); }
   });
 
   $('logoutBtn').addEventListener('click', async () => {
@@ -1824,13 +1921,16 @@
       toast('লগআউট সম্পন্ন হয়েছে');
       lastFoldersKey = '';
       settingsDirty = false;
-      G.loaded = false; G.stale = true; G.items = []; G.counts = {};
+      G.loaded = false; G.stale = true; G.items = []; G.counts = {}; G.devices = []; G.device = '';
+      ITEMS_CLEAR();
       viewerList = []; viewerIndex = -1;
       closeViewer();
       showTab('home');
       await refresh();
     } catch (e) { toast(e.message, true); }
   });
+
+  function ITEMS_CLEAR() { for (const k in ITEMS) delete ITEMS[k]; }
 
   async function addFolderPath(val) {
     if (!S) return false;
@@ -1920,6 +2020,7 @@
   $('refreshLogsBtn').addEventListener('click', () => { refresh(); });
 
   /* ---------------- Boot ---------------- */
+  let timer = null;
   try {
     const h = (location.hash || '').replace('#', '');
     if (['home', 'gallery', 'folders', 'settings'].indexOf(h) >= 0) activeTab = h;

@@ -11,6 +11,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/gotd/td/telegram/downloader"
@@ -23,6 +24,8 @@ type galleryItem struct {
 	Name       string    `json:"name"`
 	Path       string    `json:"path"`
 	RemotePath string    `json:"remote_path,omitempty"`
+	Device     string    `json:"device"`
+	Remote     bool      `json:"remote,omitempty"`
 	Kind       string    `json:"kind"`
 	Ext        string    `json:"ext"`
 	MIME       string    `json:"mime"`
@@ -36,6 +39,13 @@ type galleryItem struct {
 	Height     int       `json:"height,omitempty"`
 	ThumbURL   string    `json:"thumb_url"`
 	MediaURL   string    `json:"media_url"`
+}
+
+// deviceSummary is one entry of the devices list in /api/gallery.
+type deviceSummary struct {
+	Name  string `json:"name"`
+	Count int    `json:"count"`
+	Bytes int64  `json:"bytes"`
 }
 
 type localCheck struct {
@@ -88,7 +98,7 @@ func (m *Manager) enrichGalleryMetadata() {
 	m.mu.RLock()
 	list := make([]todo, 0, len(m.st.Files))
 	for path, rec := range m.st.Files {
-		if rec == nil || rec.MsgID == 0 {
+		if rec == nil || rec.MsgID == 0 || rec.Remote {
 			continue
 		}
 		if rec.TakenAt == 0 || rec.Kind == "" || rec.MIME == "" {
@@ -159,6 +169,13 @@ func completeRecordLocked(path string, rec *FileRecord) {
 	if rec.RemotePath == "" {
 		rec.RemotePath = filepath.Base(path)
 	}
+	if rec.Name == "" {
+		if rec.Remote {
+			rec.Name = filepath.Base(rec.RemotePath)
+		} else {
+			rec.Name = filepath.Base(path)
+		}
+	}
 }
 
 func (m *Manager) findRecordByID(id string) (string, FileRecord, bool) {
@@ -195,6 +212,57 @@ func (m *Manager) markThumb(path string) {
 	}
 }
 
+// setTakenAt updates the EXIF taken date of a record after its file has been
+// downloaded from Telegram (used for remote-only photos).
+func (m *Manager) setTakenAt(path string, ts int64) {
+	if ts <= 0 {
+		return
+	}
+	m.mu.Lock()
+	changed := false
+	if rec := m.st.Files[path]; rec != nil && rec.TakenAt != ts {
+		rec.TakenAt = ts
+		changed = true
+	}
+	m.mu.Unlock()
+	if changed {
+		m.persistState()
+	}
+}
+
+// ensureMediaCached makes sure the original bytes of a record are available in
+// the local cache, downloading them from Telegram when needed. Concurrent
+// requests for the same record are serialized.
+func (m *Manager) ensureMediaCached(parent context.Context, rec FileRecord, path, id string) (string, error) {
+	name := rec.Name
+	if name == "" {
+		name = filepath.Base(path)
+	}
+	if !rec.Remote && fileExists(path) {
+		return path, nil
+	}
+	cached := m.mediaCachePath(id, extOf(name))
+	if fileExists(cached) {
+		return cached, nil
+	}
+	v, _ := m.mediaLocks.LoadOrStore(id, &sync.Mutex{})
+	mu := v.(*sync.Mutex)
+	mu.Lock()
+	defer mu.Unlock()
+	if fileExists(cached) {
+		return cached, nil
+	}
+	if err := m.downloadFromTelegram(parent, rec, cached); err != nil {
+		return "", err
+	}
+	if classifyKind(name) == KindImage {
+		if ts := exifTakenAt(cached); ts > 0 {
+			m.setTakenAt(path, ts)
+		}
+	}
+	return cached, nil
+}
+
 func (s *Server) handleGallery(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
 		writeErr(w, http.StatusMethodNotAllowed, "method not allowed")
@@ -204,6 +272,10 @@ func (s *Server) handleGallery(w http.ResponseWriter, r *http.Request) {
 	kindFilter := strings.ToLower(strings.TrimSpace(q.Get("kind")))
 	if kindFilter == "" {
 		kindFilter = "all"
+	}
+	deviceFilter := strings.TrimSpace(q.Get("device"))
+	if strings.EqualFold(deviceFilter, "all") {
+		deviceFilter = ""
 	}
 	sortBy := strings.ToLower(strings.TrimSpace(q.Get("sort")))
 	if sortBy == "" {
@@ -227,44 +299,79 @@ func (s *Server) handleGallery(w http.ResponseWriter, r *http.Request) {
 	// Lazily upgrade old records (EXIF dates, kinds) in the background.
 	m.startEnrich()
 	m.mu.RLock()
+	curDevice := m.cfg.DeviceName
 	type snapshot struct {
 		path string
 		rec  FileRecord
 	}
 	all := make([]snapshot, 0, len(m.st.Files))
+	byMsg := make(map[int]int)
 	for path, rec := range m.st.Files {
 		if rec == nil || rec.MsgID == 0 {
 			continue
 		}
 		cp := *rec
 		completeRecordLocked(path, &cp)
+		if cp.Device == "" {
+			cp.Device = curDevice
+		}
+		// The same Telegram message can exist both as a local record and as a
+		// vault-indexed remote record; show it once, preferring the local one.
+		if cp.MsgID > 0 {
+			if idx, ok := byMsg[cp.MsgID]; ok {
+				if all[idx].rec.Remote && !cp.Remote {
+					all[idx] = snapshot{path: path, rec: cp}
+				}
+				continue
+			}
+			byMsg[cp.MsgID] = len(all)
+		}
 		all = append(all, snapshot{path: path, rec: cp})
 	}
 	m.mu.RUnlock()
 
 	counts := map[string]int{KindImage: 0, KindVideo: 0, KindAudio: 0, KindDoc: 0}
-	var totalBytes int64
-	items := make([]galleryItem, 0, len(all))
+	devCounts := map[string]int{}
+	devBytes := map[string]int64{}
+	allDevices := map[string]bool{}
+	type filtered struct {
+		item galleryItem
+		rec  FileRecord
+	}
+	matched := make([]filtered, 0, len(all))
 	for _, sn := range all {
 		rec := sn.rec
-		name := filepath.Base(sn.path)
-		if search != "" {
-			hay := strings.ToLower(name + " " + sn.path + " " + rec.RemotePath)
-			if !strings.Contains(hay, search) {
-				continue
-			}
+		name := rec.Name
+		if name == "" {
+			name = filepath.Base(sn.path)
 		}
-		counts[rec.Kind]++
-		totalBytes += rec.Size
+		hay := strings.ToLower(name + " " + sn.path + " " + rec.RemotePath + " " + rec.Device)
+		if search != "" && !strings.Contains(hay, search) {
+			continue
+		}
+		allDevices[rec.Device] = true
+		// Kind counters respect the selected device profile and search.
+		if deviceFilter == "" || rec.Device == deviceFilter {
+			counts[rec.Kind]++
+		}
+		// Device counters respect the selected kind and search.
+		if kindFilter == "all" || rec.Kind == kindFilter {
+			devCounts[rec.Device]++
+			devBytes[rec.Device] += rec.Size
+		}
+		if deviceFilter != "" && rec.Device != deviceFilter {
+			continue
+		}
 		if kindFilter != "all" && kindFilter != "by" && rec.Kind != kindFilter {
 			continue
 		}
 		id := recordID(sn.path)
-		items = append(items, galleryItem{
+		item := galleryItem{
 			ID:         id,
 			Name:       name,
-			Path:       sn.path,
 			RemotePath: rec.RemotePath,
+			Device:     rec.Device,
+			Remote:     rec.Remote,
 			Kind:       rec.Kind,
 			Ext:        extOf(name),
 			MIME:       rec.MIME,
@@ -273,54 +380,63 @@ func (s *Server) handleGallery(w http.ResponseWriter, r *http.Request) {
 			UploadedAt: rec.UploadedAt,
 			MsgID:      rec.MsgID,
 			HasThumb:   rec.Thumb || fileExists(m.thumbPath(id)),
-			HasLocal:   m.localExists(sn.path),
 			Width:      rec.Width,
 			Height:     rec.Height,
 			ThumbURL:   "/api/thumb/" + id,
 			MediaURL:   "/api/media/" + id,
-		})
+		}
+		if !rec.Remote {
+			item.Path = sn.path
+			item.HasLocal = m.localExists(sn.path)
+		}
+		matched = append(matched, filtered{item: item, rec: rec})
 	}
 
 	asc := order == "asc"
 	switch sortBy {
 	case "uploaded":
-		sort.SliceStable(items, func(i, j int) bool {
+		sort.SliceStable(matched, func(i, j int) bool {
 			if asc {
-				return items[i].UploadedAt.Before(items[j].UploadedAt)
+				return matched[i].item.UploadedAt.Before(matched[j].item.UploadedAt)
 			}
-			return items[i].UploadedAt.After(items[j].UploadedAt)
+			return matched[i].item.UploadedAt.After(matched[j].item.UploadedAt)
 		})
 	case "name":
-		sort.SliceStable(items, func(i, j int) bool {
-			a, b := strings.ToLower(items[i].Name), strings.ToLower(items[j].Name)
+		sort.SliceStable(matched, func(i, j int) bool {
+			a, b := strings.ToLower(matched[i].item.Name), strings.ToLower(matched[j].item.Name)
 			if asc {
 				return a < b
 			}
 			return a > b
 		})
 	case "size":
-		sort.SliceStable(items, func(i, j int) bool {
+		sort.SliceStable(matched, func(i, j int) bool {
 			if asc {
-				return items[i].Size < items[j].Size
+				return matched[i].item.Size < matched[j].item.Size
 			}
-			return items[i].Size > items[j].Size
+			return matched[i].item.Size > matched[j].item.Size
 		})
 	default: // taken
-		sort.SliceStable(items, func(i, j int) bool {
-			if items[i].TakenAt != items[j].TakenAt {
+		sort.SliceStable(matched, func(i, j int) bool {
+			if matched[i].item.TakenAt != matched[j].item.TakenAt {
 				if asc {
-					return items[i].TakenAt < items[j].TakenAt
+					return matched[i].item.TakenAt < matched[j].item.TakenAt
 				}
-				return items[i].TakenAt > items[j].TakenAt
+				return matched[i].item.TakenAt > matched[j].item.TakenAt
 			}
 			if asc {
-				return items[i].UploadedAt.Before(items[j].UploadedAt)
+				return matched[i].item.UploadedAt.Before(matched[j].item.UploadedAt)
 			}
-			return items[i].UploadedAt.After(items[j].UploadedAt)
+			return matched[i].item.UploadedAt.After(matched[j].item.UploadedAt)
 		})
 	}
 
-	total := len(items)
+	var totalBytes int64
+	for _, f := range matched {
+		totalBytes += f.item.Size
+	}
+	total := len(matched)
+	var items []galleryItem
 	hasMore := false
 	if offset >= total {
 		items = []galleryItem{}
@@ -331,17 +447,33 @@ func (s *Server) handleGallery(w http.ResponseWriter, r *http.Request) {
 		} else {
 			end = total
 		}
-		items = items[offset:end]
+		items = make([]galleryItem, 0, end-offset)
+		for _, f := range matched[offset:end] {
+			items = append(items, f.item)
+		}
 	}
 	if items == nil {
 		items = []galleryItem{}
 	}
+
+	devices := make([]deviceSummary, 0, len(allDevices))
+	for name := range allDevices {
+		devices = append(devices, deviceSummary{Name: name, Count: devCounts[name], Bytes: devBytes[name]})
+	}
+	sort.Slice(devices, func(i, j int) bool {
+		if devices[i].Count != devices[j].Count {
+			return devices[i].Count > devices[j].Count
+		}
+		return devices[i].Name < devices[j].Name
+	})
+
 	writeJSON(w, http.StatusOK, map[string]any{
 		"ok":       true,
 		"total":    total,
 		"offset":   offset,
 		"limit":    limit,
 		"has_more": hasMore,
+		"devices":  devices,
 		"counts": map[string]any{
 			"all":   counts[KindImage] + counts[KindVideo] + counts[KindAudio] + counts[KindDoc],
 			"image": counts[KindImage],
@@ -367,17 +499,26 @@ func (s *Server) handleThumb(w http.ResponseWriter, r *http.Request) {
 			writeErr(w, http.StatusNotFound, "ফাইল পাওয়া যায়নি")
 			return
 		}
+		name := rec.Name
+		if name == "" {
+			name = filepath.Base(path)
+		}
 		tp := s.m.thumbPath(id)
 		if !fileExists(tp) {
 			kind := rec.Kind
 			if kind == "" {
-				kind = classifyKind(path)
+				kind = classifyKind(name)
 			}
-			if kind != KindImage || !fileExists(path) {
+			if kind != KindImage {
 				writeErr(w, http.StatusNotFound, "থাম্বনেইল নেই")
 				return
 			}
-			if _, _, err := makeImageThumb(path, tp); err != nil {
+			src, err := s.m.ensureMediaCached(r.Context(), rec, path, id)
+			if err != nil {
+				writeErr(w, http.StatusBadGateway, err.Error())
+				return
+			}
+			if _, _, err := makeImageThumb(src, tp); err != nil {
 				writeErr(w, http.StatusInternalServerError, "থাম্বনেইল তৈরি করা যায়নি")
 				return
 			}
@@ -456,7 +597,10 @@ func (s *Server) handleMedia(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusNotFound, "ফাইল পাওয়া যায়নি")
 		return
 	}
-	name := filepath.Base(path)
+	name := rec.Name
+	if name == "" {
+		name = filepath.Base(path)
+	}
 	ext := extOf(name)
 	contentType := rec.MIME
 	if contentType == "" {
@@ -479,19 +623,12 @@ func (s *Server) handleMedia(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Disposition", "inline")
 	}
 
-	if fileExists(path) {
-		servePathFile(w, r, path, name)
+	src, err := s.m.ensureMediaCached(r.Context(), rec, path, id)
+	if err != nil {
+		writeErr(w, http.StatusBadGateway, err.Error())
 		return
 	}
-
-	cached := s.m.mediaCachePath(id, ext)
-	if !fileExists(cached) {
-		if err := s.m.downloadFromTelegram(r.Context(), rec, cached); err != nil {
-			writeErr(w, http.StatusBadGateway, err.Error())
-			return
-		}
-	}
-	servePathFile(w, r, cached, name)
+	servePathFile(w, r, src, name)
 }
 
 func attachmentDisposition(name string) string {

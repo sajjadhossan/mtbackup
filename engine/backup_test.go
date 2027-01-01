@@ -9,8 +9,10 @@ import (
 
 func TestRemotePathFor(t *testing.T) {
 	cases := []struct{ folder, path, want string }{
-		{"/storage/emulated/0", "/storage/emulated/0/DCIM/a.jpg", "sdcard/DCIM/a.jpg"},
-		{"/storage/emulated/0", "/storage/emulated/0/note.txt", "sdcard/note.txt"},
+		{"/storage/emulated/0", "/storage/emulated/0/Download/a.jpg", "Download/a.jpg"},
+		{"/storage/emulated/0", "/storage/emulated/0/note.txt", "note.txt"},
+		{"/storage/emulated/0/DCIM/Camera", "/storage/emulated/0/DCIM/Camera/a.jpg", "Camera/a.jpg"},
+		{"/storage/emulated/0/DCIM", "/storage/emulated/0/DCIM/Camera/a.jpg", "DCIM/Camera/a.jpg"},
 		{"/home/u/Documents", "/home/u/Documents/tax/2026.pdf", "Documents/tax/2026.pdf"},
 		{"/home/u/Documents", "/other/file.txt", "Documents/file.txt"},
 		{"/", "/etc/hosts", "root/etc/hosts"},

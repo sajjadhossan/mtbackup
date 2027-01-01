@@ -44,6 +44,7 @@ type Config struct {
 	UseSaved        bool     `json:"use_saved,omitempty"`
 	Manifest        bool     `json:"manifest"`
 	Phone           string   `json:"phone,omitempty"`
+	BackupPaused    bool     `json:"backup_paused,omitempty"`
 }
 
 func defaultExclude() []string {
@@ -63,6 +64,31 @@ func defaultExclude() []string {
 func dirExists(p string) bool {
 	st, err := os.Stat(p)
 	return err == nil && st.IsDir()
+}
+
+// androidDefaultFolders prefers common user folders so that each folder is
+// backed up under its own name inside the device profile
+// (MTBackup/<Profile>/Download/..., MTBackup/<Profile>/DCIM/...).
+// If none of them exist yet, the whole shared storage is used.
+func androidDefaultFolders() []string {
+	return androidFoldersUnder("/storage/emulated/0")
+}
+
+// androidFoldersUnder returns the existing common user folders below root.
+// If none of them exist yet the whole root is returned so backup still works.
+func androidFoldersUnder(root string) []string {
+	candidates := []string{"Download", "DCIM", "Pictures", "Documents", "Movies", "Music", "WhatsApp/Media"}
+	var out []string
+	for _, rel := range candidates {
+		p := filepath.Join(root, filepath.FromSlash(rel))
+		if dirExists(p) {
+			out = append(out, p)
+		}
+	}
+	if len(out) == 0 {
+		out = []string{root}
+	}
+	return out
 }
 
 func desktopDefaultFolders() []string {
@@ -101,7 +127,7 @@ func defaultConfig(android bool, deviceName string) *Config {
 		Manifest:        true,
 	}
 	if android {
-		cfg.Folders = []string{"/storage/emulated/0"}
+		cfg.Folders = androidDefaultFolders()
 	} else {
 		cfg.Folders = desktopDefaultFolders()
 	}
@@ -109,7 +135,8 @@ func defaultConfig(android bool, deviceName string) *Config {
 }
 
 func (c *Config) normalize() {
-	if strings.TrimSpace(c.DeviceName) == "" {
+	c.DeviceName = cleanDeviceName(c.DeviceName)
+	if c.DeviceName == "" {
 		c.DeviceName = "Device"
 	}
 	if c.APIID <= 0 {
@@ -141,6 +168,29 @@ func (c *Config) normalize() {
 	}
 }
 
+// cleanDeviceName trims a profile name, removes characters that would break
+// the vault caption path (slashes / newlines) and caps its length in runes.
+func cleanDeviceName(raw string) string {
+	raw = strings.TrimSpace(raw)
+	var b strings.Builder
+	for _, r := range raw {
+		switch r {
+		case '/', '\\', '\n', '\r', '\t', '📁', '📦', '•':
+			b.WriteByte('-')
+		default:
+			if r < 0x20 {
+				continue
+			}
+			b.WriteRune(r)
+		}
+	}
+	name := strings.TrimSpace(b.String())
+	if runes := []rune(name); len(runes) > 40 {
+		name = strings.TrimSpace(string(runes[:40]))
+	}
+	return name
+}
+
 func configPath(dataDir string) string { return filepath.Join(dataDir, "config.json") }
 
 // loadConfig loads config.json (creating defaults when missing).
@@ -167,13 +217,24 @@ func loadConfig(dataDir string, android bool, deviceName string) (*Config, error
 	}
 	if cfg.Folders == nil {
 		if android {
-			cfg.Folders = []string{"/storage/emulated/0"}
+			cfg.Folders = androidDefaultFolders()
 		} else {
 			cfg.Folders = desktopDefaultFolders()
 		}
 	}
 	if strings.TrimSpace(cfg.DeviceName) == "" {
 		cfg.DeviceName = deviceName
+	}
+	// Upgrade the old v1.1.x Android default (a single storage-root folder) to
+	// per-folder backup so files land directly in Download/, DCIM/, etc. under
+	// this phone's profile. Only done when several standard folders exist.
+	if android && len(cfg.Folders) == 1 {
+		clean := filepath.Clean(strings.TrimSpace(cfg.Folders[0]))
+		if clean == "/storage/emulated/0" || clean == "/sdcard" {
+			if defs := androidDefaultFolders(); len(defs) > 1 {
+				cfg.Folders = defs
+			}
+		}
 	}
 	cfg.normalize()
 	return cfg, nil
