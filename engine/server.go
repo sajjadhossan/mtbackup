@@ -29,6 +29,10 @@ func newServer(m *Manager, token string) http.Handler {
 	mux.HandleFunc("/api/auth/resend", s.requireToken(s.handleAuthResend))
 	mux.HandleFunc("/api/auth/logout", s.requireToken(s.handleLogout))
 	mux.HandleFunc("/api/folders", s.requireToken(s.handleFolders))
+	mux.HandleFunc("/api/fs", s.requireToken(s.handleFS))
+	mux.HandleFunc("/api/fs/folder-options", s.requireToken(s.handleFSFolderOptions))
+	mux.HandleFunc("/api/fs/thumb", s.requireToken(s.handleFSThumb))
+	mux.HandleFunc("/api/fs/media", s.requireToken(s.handleFSMedia))
 	mux.HandleFunc("/api/settings", s.requireToken(s.handleSettings))
 	mux.HandleFunc("/api/backup/now", s.requireToken(s.handleBackupNow))
 	mux.HandleFunc("/api/backup/pause", s.requireToken(s.handleBackupPause))
@@ -236,15 +240,39 @@ func (s *Server) handleFolders(w http.ResponseWriter, r *http.Request) {
 	folders := cleanFolders(req.Folders)
 	s.m.mu.Lock()
 	s.m.cfg.Folders = folders
-	if s.m.cfg.BackupPaused || !s.m.cfg.AutoBackup {
+	// An explicit folder list re-enables any folder that was previously
+	// skipped from the file manager's ⋮ menu (unless a skipped ancestor still
+	// covers it).
+	if len(folders) > 0 && len(s.m.cfg.SkipFolders) > 0 {
+		var skip []string
+		for _, raw := range s.m.cfg.SkipFolders {
+			sk := filepath.Clean(raw)
+			covered := false
+			for _, f := range folders {
+				if pathWithin(sk, f) {
+					covered = true
+					break
+				}
+			}
+			if !covered {
+				skip = append(skip, sk)
+			}
+		}
+		s.m.cfg.SkipFolders = cleanFolders(skip)
+	}
+	auto := s.m.cfg.AutoBackup && !s.m.cfg.BackupPaused
+	if !auto {
 		s.m.nextScanAt = time.Time{}
 	} else {
 		s.m.nextScanAt = time.Now()
 	}
 	s.m.mu.Unlock()
 	s.m.persistConfig()
+	s.m.fsInvalidate()
 	s.m.logf("📁 ফোল্ডার তালিকা আপডেট হয়েছে (%d টি)", len(folders))
-	if s.m.isAuthorized() && !s.m.isPaused() {
+	// Auto-backup is opt-in: editing folders never uploads anything unless the
+	// user has switched automatic backup on (manual “এখনই ব্যাকআপ” still works).
+	if auto && s.m.isAuthorized() && !s.m.isPaused() {
 		s.m.triggerScan()
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "status": s.m.Status()})
@@ -276,10 +304,8 @@ func (s *Server) handleSettings(w http.ResponseWriter, r *http.Request) {
 	}
 
 	s.m.mu.Lock()
-	old := *s.m.cfg
-	next := *s.m.cfg
-	next.Folders = append([]string(nil), s.m.cfg.Folders...)
-	next.Exclude = append([]string(nil), s.m.cfg.Exclude...)
+	old := *s.m.cfg.clone()
+	next := s.m.cfg.clone()
 
 	if req.IntervalMinutes != nil {
 		v := *req.IntervalMinutes
@@ -301,6 +327,7 @@ func (s *Server) handleSettings(w http.ResponseWriter, r *http.Request) {
 	}
 	if req.AutoBackup != nil {
 		next.AutoBackup = *req.AutoBackup
+		next.AutoBackupChosen = true
 	}
 	if req.IncludeHidden != nil {
 		next.IncludeHidden = *req.IncludeHidden
@@ -374,7 +401,7 @@ func (s *Server) handleSettings(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	next.normalize()
-	s.m.cfg = &next
+	s.m.cfg = next
 	autoOn := !old.AutoBackup && next.AutoBackup
 	intervalChanged := old.IntervalMinutes != next.IntervalMinutes
 	vaultDestChanged := vaultModeChanged || (old.VaultTitle != next.VaultTitle && next.VaultMode == VaultModeChannel && next.VaultChannelID == 0)
@@ -420,8 +447,12 @@ func (s *Server) handleSettings(w http.ResponseWriter, r *http.Request) {
 	if stateChanged {
 		s.m.persistState()
 	}
+	s.m.fsInvalidate()
 	s.m.notifySettingsChanged()
-	if s.m.isAuthorized() && !next.BackupPaused && (autoOn || vaultDestChanged || intervalChanged) {
+	// Only an explicit auto-backup opt-in (or changes while auto-backup is on)
+	// may start an upload; with auto-backup off nothing runs until the user
+	// presses “এখনই ব্যাকআপ” or enables automatic backup.
+	if s.m.isAuthorized() && !next.BackupPaused && next.AutoBackup && (autoOn || vaultDestChanged || intervalChanged) {
 		s.m.triggerScan()
 	}
 

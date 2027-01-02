@@ -32,9 +32,21 @@ type Config struct {
 	APIHash         string   `json:"api_hash"`
 	Folders         []string `json:"folders"`
 	Exclude         []string `json:"exclude,omitempty"`
-	IntervalMinutes int      `json:"interval_minutes"`
-	AutoBackup      bool     `json:"auto_backup"`
-	IncludeHidden   bool     `json:"include_hidden"`
+	// SkipFolders are subtrees below an already configured folder that the
+	// user switched off from the built-in file manager.
+	SkipFolders []string `json:"skip_folders,omitempty"`
+	// DeleteAfterBackup lists folders whose files are removed from the device
+	// after they have been uploaded successfully. KeepAfterBackup holds
+	// subtrees where deletion is suppressed again.
+	DeleteAfterBackup []string `json:"delete_after_backup,omitempty"`
+	KeepAfterBackup   []string `json:"keep_after_backup,omitempty"`
+	IntervalMinutes   int      `json:"interval_minutes"`
+	AutoBackup        bool     `json:"auto_backup"`
+	// AutoBackupChosen records that the user explicitly switched automatic
+	// backup on or off. Old configs (field absent) migrate to auto-backup off
+	// so that nothing is uploaded before the user opts in.
+	AutoBackupChosen bool `json:"auto_backup_chosen,omitempty"`
+	IncludeHidden    bool `json:"include_hidden"`
 	WifiOnly        bool     `json:"wifi_only"`
 	MaxFileMB       int      `json:"max_file_mb"`
 	VaultMode       string   `json:"vault_mode"`
@@ -118,7 +130,7 @@ func defaultConfig(android bool, deviceName string) *Config {
 		APIHash:         DefaultAPIHash,
 		Exclude:         defaultExclude(),
 		IntervalMinutes: DefaultIntervalMinutes,
-		AutoBackup:      true,
+		AutoBackup:      false,
 		IncludeHidden:   false,
 		WifiOnly:        false,
 		MaxFileMB:       DefaultMaxFileMB,
@@ -132,6 +144,174 @@ func defaultConfig(android bool, deviceName string) *Config {
 		cfg.Folders = desktopDefaultFolders()
 	}
 	return cfg
+}
+
+// clone returns a deep copy of the config with independent slices.
+func (c *Config) clone() *Config {
+	cp := *c
+	cp.Folders = append([]string(nil), c.Folders...)
+	cp.Exclude = append([]string(nil), c.Exclude...)
+	cp.SkipFolders = append([]string(nil), c.SkipFolders...)
+	cp.DeleteAfterBackup = append([]string(nil), c.DeleteAfterBackup...)
+	cp.KeepAfterBackup = append([]string(nil), c.KeepAfterBackup...)
+	return &cp
+}
+
+// pathWithin reports whether target equals base or is located below base.
+func pathWithin(base, target string) bool {
+	if base == "" || target == "" {
+		return false
+	}
+	b := filepath.Clean(base)
+	t := filepath.Clean(target)
+	if b == t {
+		return true
+	}
+	return strings.HasPrefix(t, b+string(filepath.Separator))
+}
+
+// pathCoveredBy reports whether path equals or lies below any entry in list.
+func pathCoveredBy(list []string, path string) bool {
+	for _, raw := range list {
+		raw = strings.TrimSpace(raw)
+		if raw == "" {
+			continue
+		}
+		if pathWithin(filepath.Clean(raw), path) {
+			return true
+		}
+	}
+	return false
+}
+
+// folderBackupEnabled reports whether files in folder would currently be
+// picked up by the backup scanner.
+func (c *Config) folderBackupEnabled(folder string) bool {
+	return pathCoveredBy(c.Folders, folder) && !pathCoveredBy(c.SkipFolders, folder)
+}
+
+// deleteAfterCovered reports whether any DeleteAfterBackup entry covers folder.
+func (c *Config) deleteAfterCovered(folder string) bool {
+	return pathCoveredBy(c.DeleteAfterBackup, folder)
+}
+
+// folderDeleteAfter reports whether files uploaded from folder are deleted from
+// the device after a successful backup.
+func (c *Config) folderDeleteAfter(folder string) bool {
+	if !c.deleteAfterCovered(folder) {
+		return false
+	}
+	return !pathCoveredBy(c.KeepAfterBackup, folder)
+}
+
+// setFolderBackup switches backup on/off for one folder while keeping the
+// configured folder list non-overlapping.
+func (c *Config) setFolderBackup(folder string, enabled bool) {
+	folder = filepath.Clean(strings.TrimSpace(folder))
+	if folder == "" || folder == "." {
+		return
+	}
+	if enabled {
+		// Allow this subtree again by dropping skip entries that cover it.
+		var skip []string
+		for _, raw := range c.SkipFolders {
+			s := filepath.Clean(raw)
+			if pathWithin(s, folder) {
+				continue
+			}
+			skip = append(skip, s)
+		}
+		c.SkipFolders = cleanFolders(skip)
+		if !pathCoveredBy(c.Folders, folder) {
+			var folders []string
+			for _, raw := range c.Folders {
+				f := filepath.Clean(raw)
+				if pathWithin(folder, f) {
+					continue // drop entries equal to or inside folder
+				}
+				folders = append(folders, f)
+			}
+			folders = append(folders, folder)
+			c.Folders = cleanFolders(folders)
+		}
+		return
+	}
+	// Disable: drop configured entries equal to or inside folder.
+	var folders []string
+	for _, raw := range c.Folders {
+		f := filepath.Clean(raw)
+		if pathWithin(folder, f) {
+			continue
+		}
+		folders = append(folders, f)
+	}
+	c.Folders = cleanFolders(folders)
+	if pathCoveredBy(c.Folders, folder) {
+		c.SkipFolders = cleanFolders(append(c.SkipFolders, folder))
+	} else {
+		var skip []string
+		for _, raw := range c.SkipFolders {
+			s := filepath.Clean(raw)
+			if pathWithin(folder, s) {
+				continue
+			}
+			skip = append(skip, s)
+		}
+		c.SkipFolders = cleanFolders(skip)
+	}
+}
+
+// setFolderDeleteAfter switches delete-after-backup for one folder.
+func (c *Config) setFolderDeleteAfter(folder string, enabled bool) {
+	folder = filepath.Clean(strings.TrimSpace(folder))
+	if folder == "" || folder == "." {
+		return
+	}
+	if enabled {
+		var keep []string
+		for _, raw := range c.KeepAfterBackup {
+			k := filepath.Clean(raw)
+			if pathWithin(k, folder) {
+				continue
+			}
+			keep = append(keep, k)
+		}
+		c.KeepAfterBackup = cleanFolders(keep)
+		if !c.deleteAfterCovered(folder) {
+			var dels []string
+			for _, raw := range c.DeleteAfterBackup {
+				d := filepath.Clean(raw)
+				if pathWithin(folder, d) {
+					continue
+				}
+				dels = append(dels, d)
+			}
+			dels = append(dels, folder)
+			c.DeleteAfterBackup = cleanFolders(dels)
+		}
+		return
+	}
+	var dels []string
+	for _, raw := range c.DeleteAfterBackup {
+		d := filepath.Clean(raw)
+		if pathWithin(folder, d) {
+			continue
+		}
+		dels = append(dels, d)
+	}
+	c.DeleteAfterBackup = cleanFolders(dels)
+	var keep []string
+	for _, raw := range c.KeepAfterBackup {
+		k := filepath.Clean(raw)
+		if pathWithin(folder, k) {
+			continue
+		}
+		keep = append(keep, k)
+	}
+	c.KeepAfterBackup = cleanFolders(keep)
+	if c.deleteAfterCovered(folder) {
+		c.KeepAfterBackup = cleanFolders(append(c.KeepAfterBackup, folder))
+	}
 }
 
 func (c *Config) normalize() {
@@ -148,6 +328,9 @@ func (c *Config) normalize() {
 	if c.Exclude == nil {
 		c.Exclude = defaultExclude()
 	}
+	c.SkipFolders = cleanFolders(c.SkipFolders)
+	c.DeleteAfterBackup = cleanFolders(c.DeleteAfterBackup)
+	c.KeepAfterBackup = cleanFolders(c.KeepAfterBackup)
 	if c.IntervalMinutes <= 0 {
 		c.IntervalMinutes = DefaultIntervalMinutes
 	}
@@ -212,8 +395,19 @@ func loadConfig(dataDir string, android bool, deviceName string) (*Config, error
 		return nil, fmt.Errorf("read config: %w", err)
 	}
 	cfg := defaultConfig(android, deviceName)
+	// Start from zero values so slices/booleans omitted from old config files do
+	// not inherit unrelated defaults.
+	cfg.Folders = nil
+	cfg.SkipFolders = nil
+	cfg.DeleteAfterBackup = nil
+	cfg.KeepAfterBackup = nil
 	if err := json.Unmarshal(raw, cfg); err != nil {
 		return nil, fmt.Errorf("parse config: %w", err)
+	}
+	// v1.2.x defaulted auto_backup to true without explicit consent. Upgrade
+	// old configs to off; once the user toggles it, AutoBackupChosen is saved.
+	if !cfg.AutoBackupChosen {
+		cfg.AutoBackup = false
 	}
 	if cfg.Folders == nil {
 		if android {

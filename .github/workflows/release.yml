@@ -96,6 +96,12 @@ jobs:
           grep -q 'id="startBtn"' build/index.html || { echo "start control missing"; kill "$SMOKE_PID" 2>/dev/null || true; exit 1; }
           grep -q 'id="galleryDevices"' build/index.html || { echo "device filter UI missing"; kill "$SMOKE_PID" 2>/dev/null || true; exit 1; }
           grep -q 'id="gallerySyncBtn"' build/index.html || { echo "vault sync control missing"; kill "$SMOKE_PID" 2>/dev/null || true; exit 1; }
+          grep -q 'id="tab-files"' build/index.html || { echo "file manager tab missing"; kill "$SMOKE_PID" 2>/dev/null || true; exit 1; }
+          grep -q 'id="fsBody"' build/index.html || { echo "file manager body missing"; kill "$SMOKE_PID" 2>/dev/null || true; exit 1; }
+          grep -q 'id="folderMenu"' build/index.html || { echo "folder options menu missing"; kill "$SMOKE_PID" 2>/dev/null || true; exit 1; }
+          grep -q 'id="viewerStage"' build/index.html || { echo "full-screen viewer missing"; kill "$SMOKE_PID" 2>/dev/null || true; exit 1; }
+          grep -q 'id="autoOffNote"' build/index.html || { echo "auto-backup opt-in notice missing"; kill "$SMOKE_PID" 2>/dev/null || true; exit 1; }
+          grep -q 'id="ovCard"' build/index.html || { echo "storage overview card missing"; kill "$SMOKE_PID" 2>/dev/null || true; exit 1; }
           GALLERY="$(curl -fsS http://127.0.0.1:18787/api/gallery 2>/dev/null || true)"
           printf '%s' "$GALLERY" > build/gallery.json
           grep -q '"ok":true' build/gallery.json || { echo "gallery API failed"; cat build/gallery.json build/smoke.log; kill "$SMOKE_PID" 2>/dev/null || true; exit 1; }
@@ -105,6 +111,28 @@ jobs:
           printf '%s' "$STATUS" > build/status.json
           grep -q '"backup_paused":false' build/status.json || { echo "status backup_paused missing"; cat build/status.json; kill "$SMOKE_PID" 2>/dev/null || true; exit 1; }
           grep -q '"folder_stats"' build/status.json || true
+          grep -q '"auto_backup":false' build/status.json || { echo "auto backup must default to off"; cat build/status.json; kill "$SMOKE_PID" 2>/dev/null || true; exit 1; }
+          grep -q '"auto_backup_chosen":false' build/status.json || { echo "auto backup consent flag missing"; cat build/status.json; kill "$SMOKE_PID" 2>/dev/null || true; exit 1; }
+          FS="$(curl -fsS http://127.0.0.1:18787/api/fs 2>/dev/null || true)"
+          printf '%s' "$FS" > build/fs.json
+          grep -q '"ok":true' build/fs.json || { echo "file manager API failed"; cat build/fs.json build/smoke.log; kill "$SMOKE_PID" 2>/dev/null || true; exit 1; }
+          grep -q '"folders"' build/fs.json || { echo "file manager folders missing"; kill "$SMOKE_PID" 2>/dev/null || true; exit 1; }
+          grep -q '"total_files"' build/fs.json || { echo "file manager totals missing"; kill "$SMOKE_PID" 2>/dev/null || true; exit 1; }
+          FS_TRAV="$(curl -s -o build/fs_trav.out -w '%{http_code}' 'http://127.0.0.1:18787/api/fs?path=..' || true)"
+          echo "fs traversal => HTTP $FS_TRAV (expected 400)"
+          test "$FS_TRAV" = "400" || { echo "fs traversal check failed"; cat build/fs_trav.out; kill "$SMOKE_PID" 2>/dev/null || true; exit 1; }
+          FS_OPT_GET="$(curl -s -o build/fs_opt.out -w '%{http_code}' http://127.0.0.1:18787/api/fs/folder-options || true)"
+          echo "fs folder-options GET => HTTP $FS_OPT_GET (expected 405)"
+          test "$FS_OPT_GET" = "405" || { echo "folder-options method check failed"; cat build/fs_opt.out; kill "$SMOKE_PID" 2>/dev/null || true; exit 1; }
+          FS_OPT_BAD="$(curl -s -o build/fs_optbad.out -w '%{http_code}' -X POST http://127.0.0.1:18787/api/fs/folder-options -d '{"path":"/etc","backup_enabled":true}' || true)"
+          echo "fs folder-options outside root => HTTP $FS_OPT_BAD (expected 400)"
+          test "$FS_OPT_BAD" = "400" || { echo "folder-options path check failed"; cat build/fs_optbad.out; kill "$SMOKE_PID" 2>/dev/null || true; exit 1; }
+          FS_MEDIA_BAD="$(curl -s -o build/fs_media.out -w '%{http_code}' 'http://127.0.0.1:18787/api/fs/media?path=/etc/passwd' || true)"
+          echo "fs media outside root => HTTP $FS_MEDIA_BAD (expected 400)"
+          test "$FS_MEDIA_BAD" = "400" || { echo "fs media traversal check failed"; cat build/fs_media.out; kill "$SMOKE_PID" 2>/dev/null || true; exit 1; }
+          FS_THUMB_BAD="$(curl -s -o build/fs_thumb.out -w '%{http_code}' 'http://127.0.0.1:18787/api/fs/thumb?path=..' || true)"
+          echo "fs thumb traversal => HTTP $FS_THUMB_BAD (expected 400)"
+          test "$FS_THUMB_BAD" = "400" || { echo "fs thumb traversal check failed"; cat build/fs_thumb.out; kill "$SMOKE_PID" 2>/dev/null || true; exit 1; }
           DEVICE_GALLERY="$(curl -fsS 'http://127.0.0.1:18787/api/gallery?device=__smoke_unknown__' 2>/dev/null || true)"
           printf '%s' "$DEVICE_GALLERY" > build/gallery_device.json
           grep -q '"items":\[\]' build/gallery_device.json || { echo "gallery device filter failed"; cat build/gallery_device.json; kill "$SMOKE_PID" 2>/dev/null || true; exit 1; }
@@ -202,19 +230,20 @@ jobs:
             echo "- **Intel MacBook (macOS amd64):** \`mtbackup-macos-intel-amd64\`"
             echo ""
             echo "### ব্যবহার"
-            echo "1. **Android:** APK ইনস্টল করুন → সব ফাইল অ্যাক্সেস অনুমতি দিন → ফোন নাম্বার দিন → Telegram কোড (ও থাকলে 2FA পাসওয়ার্ড) দিন → ব্যাকআপ স্বয়ংক্রিয়ভাবে শুরু হবে।"
+            echo "1. **Android:** APK ইনস্টল করুন → সব ফাইল অ্যাক্সেস অনুমতি দিন → ফোন নাম্বার দিন → Telegram কোড (ও থাকলে 2FA পাসওয়ার্ড) দিন। লগইনের পর Telegram-এ ভল্ট চ্যানেল তৈরি হবে; স্বয়ংক্রিয় ব্যাকআপ ডিফল্টভাবে বন্ধ — সেটিংসে চালু করুন অথবা “এখনই ব্যাকআপ” চাপুন।"
             echo "2. **Windows:** \`mtbackup-windows-amd64.exe\` ডাবল-ক্লিক করুন → ব্রাউজারে ড্যাশবোর্ড খুলবে → ফোন নাম্বার ও কোড দিয়ে লগইন করুন। কনসোল উইন্ডো খোলা রাখুন।"
             echo "3. **Intel MacBook:** \`chmod +x mtbackup-macos-intel-amd64\` → চালান (Gatekeeper আটকালে: \`xattr -d com.apple.quarantine mtbackup-macos-intel-amd64\`) → ব্রাউজারে ড্যাশবোর্ড খুলবে।"
             echo ""
-            echo "লগইন করলেই Telegram-এ একটি প্রাইভেট ভল্ট চ্যানেল (\`MTBackup Vault\`) স্বয়ংক্রিয়ভাবে তৈরি হয় এবং নির্বাচিত ফোল্ডারগুলোর নতুন/পরিবর্তিত ফাইল সরাসরি আপনার Telegram ক্লাউডে ব্যাকআপ হতে থাকে (ফোল্ডার-টু-ফোল্ডার গঠন অটুট)।"
+            echo "লগইন করলে Telegram-এ একটি প্রাইভেট ভল্ট চ্যানেল (\`MTBackup Vault\`) তৈরি হয়। নির্বাচিত ফোল্ডারগুলোর নতুন/পরিবর্তিত ফাইল সরাসরি আপনার Telegram ক্লাউডে ব্যাকআপ হয় (ফোল্ডার-টু-ফোল্ডার গঠন অটুট) — তবে **আপনি নিজে চালু না করা পর্যন্ত স্বয়ংক্রিয় ব্যাকআপ চলে না**।"
             echo ""
-            echo "### নতুন: ব্যাকআপ কন্ট্রোল, ডিভাইস প্রোফাইল ও পেশাদার UI"
-            echo "- **ব্যাকআপ থামান / শুরু করুন**: যেকোনো সময় থামানো যায় (চলমান আপলোড বাতিল, অটো-স্ক্যান বন্ধ, অবস্থা সংরক্ষিত থাকে) এবং আবার শুরু করলে সাথে সাথে স্ক্যান শুরু হয়।"
-            echo "- **ডিভাইস প্রোফাইল ও ফোল্ডার-ভিত্তিক ব্যাকআপ**: প্রতিটি ফোনের আলাদা প্রোফাইল নাম; ফাইল যায় \`MTBackup/<প্রোফাইল>/<ফোল্ডার>/...\` পথে (যেমন Android-এ Download → \`MTBackup/<ফোন>/Download/...\`)। ফোল্ডার ট্যাবে প্রতি ফোল্ডারের ফাইল সংখ্যা ও সাইজ দেখানো হয়।"
-            echo "- **এক অ্যাকাউন্টে ২–৩টি ফোন**: সব ফোন একই ভল্ট চ্যানেল শেয়ার করে; প্রতিটি ফাইলের ক্যাপশনে প্রোফাইল নাম থাকায় আলাদা করা যায়।"
-            echo "- **সব ডিভাইস বা আলাদা ডিভাইসের গ্যালারি**: ভল্টের ইতিহাস সূচিবদ্ধ হয়ে (লগইনের পর, প্রতি ৩ মিনিটে ও “সিঙ্ক” বোতামে) অন্য ফোনের ফাইলও গ্যালারিতে \`☁ ভল্ট\` ট্যাগসহ দেখা যায়; ডিভাইস চিপস দিয়ে এক ফোন বা সব ফোনের ফাইল বাছা যায়।"
-            echo "- **পেশাদার ডিজাইন**: নতুন ডার্ক থিম, ফেজ-স্টেটাস পিল, প্রোগ্রেস/স্ট্যাট কার্ড, ডিভাইস প্রোফাইল কার্ড, রিডিজাইন করা গ্যালারি টুলবার, ভিউয়ার ও সেটিংস।"
-            echo "- আগের সব সুবিধা অটুট: EXIF-ভিত্তিক তারিখ গ্রুপ, থাম্বনেইল (ছবি/PDF/ভিডিও), ফিল্টার, সার্চ, ভিউয়ার, ডাউনলোড, Android-এ ফাইল ওপেন।"
+            echo "### নতুন: ফাইল ম্যানেজার, ঐচ্ছিক অটো ব্যাকআপ ও ফুল-স্ক্রিন ভিউয়ার (v${VERSION})"
+            echo "- **স্বয়ংক্রিয় ব্যাকআপ ঐচ্ছিক (ডিফল্ট বন্ধ)**: লগইনের পর নিজে থেকে কিছু আপলোড হয় না। সেটিংসে “স্বয়ংক্রিয় ব্যাকআপ” চালু করলে তবেই প্রতি ১৫ মিনিটে (পরিবর্তনযোগ্য) অটো ব্যাকআপ চলে; “এখনই ব্যাকআপ” সবসময় কাজ করে। পুরনো কনফিগ অটো-বন্ধ অবস্থায় মাইগ্রেট হয়।"
+            echo "- **বিল্ট-ইন ফাইল ম্যানেজার (ফাইল ট্যাব)**: ফোনের সম্পূর্ণ স্টোরেজ (ডেস্কটপে হোম ফোল্ডার) ব্রাউজ করুন। প্রতিটি ফোল্ডার রাউন্ডেড-স্কয়ার টাইলে ফোল্ডার আইকন, বৃত্তাকার অগ্রগতি রিং-এ ব্যাকআপ শতাংশ, “X / Y ফাইল ব্যাকআপ” ও সাইজ দেখায়। ভেতরে ফাইল গ্রিডে ছবি/ভিডিও/PDF-এর থাম্বনেইল, ডকুমেন্টের আইকন, ব্রেডক্রাম্ব/ব্যাক, সার্চ ও সাজানো, স্টোরেজ ওভারভিউ।"
+            echo "- **প্রতি ফোল্ডারের ⋮ মেনু**: “এই ফোল্ডার ব্যাকআপ করা হবে” চালু/বন্ধ এবং “ব্যাকআপের পর ফাইল মুছে ফেলা হবে” — প্রতি ফোল্ডারে আলাদা নিয়ম (সাব-ফোল্ডারসহ উত্তরাধিকার ও ব্যতিক্রম)। মুছে ফেলা হয় শুধু সফল আপলোড, স্টেট রেকর্ড ও থাম্বনেইল তৈরি হওয়ার পর; আপলোডের সময় ফাইল পরিবর্তিত হলে বা সিমলিংক হলে কখনো মুছবে না। Telegram ভল্টে কপি থেকে যায়।"
+            echo "- **সব ফাইলের থাম্বনেইল**: ছবি (লোকাল বা শুধু ভল্টে থাকা), ভিডিওর ফ্রেম (লোকাল বা ভল্ট থেকে স্ট্রিম), Android-এ PDF-এর প্রথম পৃষ্ঠা, আর অন্যান্য ডকুমেন্টে ধরন-অনুযায়ী আইকন/এক্সটেনশন ব্যাজ — স্ক্যান/ব্যাকআপ ও ফাইল ম্যানেজার দুই জায়গাতেই।"
+            echo "- **সত্যিকারের ফুল-স্ক্রিন ভিউয়ার**: ছবি/ভিডিও/অডিও/PDF/টেক্সট পুরো স্ক্রিনে; বাম-দানে সোয়াইপ বা তীর চিহ্নে আগের/পরের ফাইল (স্লাইড ট্রানজিশন), ছবিতে ডাবল-ট্যাপ/পিঞ্চ জুম ও ড্র্যাগ প্যান, নিচে সোয়াইপে বন্ধ, ট্যাপে কন্ট্রোল লুকানো, উপরে ফাইলনেম/কাউন্টার, নিচে খুলুন/ডাউনলোড/ফুল-স্ক্রিন, ডানে তথ্য প্যানেল (ⓘ) ও কীবোর্ড শর্টকাট (←/→, Esc, I, F, 0)।"
+            echo "- **স্টোরেজ ওভারভিউ ও নিরাপত্তা**: হোমে কত ফাইল ব্যাকআপ হয়েছে ও শতাংশের ওভারভিউ কার্ড, চলতি ফোল্ডারের ⋮ অপশন, ফাইল ম্যানেজার API টোকেন-সুরক্ষিত ও পাথ ট্রাভার্সাল/সিমলিংক এস্কেপ প্রত্যাখ্যান, ইনলাইন-বিপজ্জনক ফাইলে CSP sandbox।"
+            echo "- আগের সব সুবিধা অটুট: ব্যাকআপ থামান/শুরু, ডিভাইস প্রোফাইল ও মাল্টি-ডিভাইস গ্যালারি, পজ-স্টেটাস, ফিল্টার, সার্চ, EXIF তারিখ গ্রুপ, ডাউনলোড, Android-এ ফাইল ওপেন।"
             echo ""
             echo "### ইন-প্লেস আপডেট"
             echo "একই signing key ও বর্ধিত \`versionCode\` (${VC}) — পুরনো APK আনইনস্টল না করেই আপডেট ইনস্টল হয়, লগইন সেশন ও সেটিংস অটুট থাকে।"

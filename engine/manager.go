@@ -74,6 +74,7 @@ type Status struct {
 	Folders            []string   `json:"folders"`
 	IntervalMinutes    int        `json:"interval_minutes"`
 	AutoBackup         bool       `json:"auto_backup"`
+	AutoBackupChosen   bool       `json:"auto_backup_chosen"`
 	IncludeHidden      bool       `json:"include_hidden"`
 	WifiOnly           bool       `json:"wifi_only"`
 	MaxFileMB          int        `json:"max_file_mb"`
@@ -165,6 +166,12 @@ type Manager struct {
 
 	scanTriggerCh chan struct{}
 	scanResetCh   chan struct{}
+
+	// File manager helpers (fs.go): cached directory counts and an optional
+	// storage root override used by tests.
+	fsRoot    string
+	fsCacheMu sync.Mutex
+	fsCache   map[string]fsCacheEntry
 }
 
 func newManager(version, dataDir string, android bool, token, deviceName string) (*Manager, error) {
@@ -202,11 +209,9 @@ func (m *Manager) logf(format string, args ...any) {
 // persistConfig saves the current config without holding the lock during I/O.
 func (m *Manager) persistConfig() {
 	m.mu.RLock()
-	cp := *m.cfg
-	cp.Folders = append([]string(nil), m.cfg.Folders...)
-	cp.Exclude = append([]string(nil), m.cfg.Exclude...)
+	cp := m.cfg.clone()
 	m.mu.RUnlock()
-	if err := saveConfig(m.dataDir, &cp); err != nil {
+	if err := saveConfig(m.dataDir, cp); err != nil {
 		m.logf("⚠️ config সংরক্ষণ ব্যর্থ: %v", err)
 	}
 }
@@ -435,17 +440,23 @@ func (m *Manager) onAuthorized(ctx context.Context, client *telegram.Client, u *
 	}
 	m.mu.Lock()
 	paused := m.cfg.BackupPaused
+	auto := m.cfg.AutoBackup
 	if paused && m.authorized {
 		m.phase = "paused"
+	} else if m.authorized && !auto {
+		m.phase = "idle"
 	}
+	deviceLabel := m.cfg.DeviceName
 	m.mu.Unlock()
 	if paused {
 		m.logf("⏸️ ব্যাকআপ থেমে আছে — চালু করতে ‘ব্যাকআপ শুরু করুন’ চাপুন")
+	} else if auto {
+		m.logf("স্বয়ংক্রিয় ব্যাকআপ চালু আছে (প্রোফাইল: %s)", deviceLabel)
 	} else {
-		m.logf("স্বয়ংক্রিয় ব্যাকআপ শুরু হচ্ছে (প্রোফাইল: %s)", m.cfgSnapshot().DeviceName)
+		m.logf("ℹ️ স্বয়ংক্রিয় ব্যাকআপ বন্ধ আছে — সেটিংস থেকে চালু করুন বা ‘এখনই ব্যাকআপ’ চাপুন (প্রোফাইল: %s)", deviceLabel)
 	}
 	m.startVaultSyncLoop(loopCtx, client)
-	m.startBackupLoop(loopCtx, client, !paused)
+	m.startBackupLoop(loopCtx, client, auto && !paused)
 }
 
 // requestRestart asks the Run loop to recreate the Telegram client.
@@ -560,6 +571,7 @@ func (m *Manager) Status() *Status {
 		Folders:            append([]string(nil), m.cfg.Folders...),
 		IntervalMinutes:    m.cfg.IntervalMinutes,
 		AutoBackup:         m.cfg.AutoBackup,
+		AutoBackupChosen:   m.cfg.AutoBackupChosen,
 		IncludeHidden:      m.cfg.IncludeHidden,
 		WifiOnly:           m.cfg.WifiOnly,
 		MaxFileMB:          m.cfg.MaxFileMB,

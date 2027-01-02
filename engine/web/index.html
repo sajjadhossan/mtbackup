@@ -369,6 +369,183 @@
     .nav-btn { min-width: 62px; padding: 8px 10px; font-size: 12px; }
     .folder-meta { font-size: 10.5px; }
   }
+
+  /* ================= v1.3: File manager, sheets & full-screen viewer ================= */
+  .notice.info { background: rgba(56, 189, 248, 0.09); border: 1px solid rgba(56, 189, 248, 0.28); color: #bae6fd; }
+  .notice .btn { margin-top: 8px; }
+  .ov-card { margin-top: 14px; padding: 16px 18px; }
+  .ov-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 9px; }
+  .ov-top b { font-size: 15px; }
+  .ov-bar { height: 10px; border-radius: 999px; background: rgba(148, 163, 184, 0.16); overflow: hidden; }
+  .ov-fill { height: 100%; width: 0%; border-radius: 999px; background: linear-gradient(90deg, #22d3ee, #34d399); transition: width .45s ease; }
+  .ov-sub { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 9px; color: var(--muted); font-size: 12px; flex-wrap: wrap; }
+
+  .fm-head { margin-bottom: 14px; }
+  .fm-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+  .fm-top-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .fm-crumb-row { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; }
+  .fm-up { flex: 0 0 auto; width: 36px; height: 36px; border-radius: 11px; border: 1px solid var(--line-2); background: rgba(148, 163, 184, 0.08); color: #cbd5e1; font-size: 18px; cursor: pointer; display: grid; place-items: center; }
+  .fm-crumb-row .fm-up:disabled { opacity: 0.35; cursor: default; }
+  .fm-crumbs { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 4px; overflow-x: auto; white-space: nowrap; padding: 4px 2px; scrollbar-width: none; }
+  .fm-crumbs::-webkit-scrollbar { display: none; }
+  .fm-crumb { border: none; background: rgba(148, 163, 184, 0.08); color: #cbd5e1; border-radius: 9px; padding: 5px 9px; font-size: 12px; font-weight: 700; font-family: inherit; cursor: pointer; flex: 0 0 auto; }
+  .fm-crumb.current { background: rgba(56, 189, 248, 0.15); color: #bae6fd; }
+  .fm-crumb-sep { color: #5c6e90; font-size: 11px; flex: 0 0 auto; }
+  .fm-summary { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; margin-bottom: 10px; }
+  .fm-summary-title { font-size: 13px; font-weight: 700; }
+  .fm-summary-sub { color: var(--muted); font-size: 11.5px; margin-top: 2px; }
+  .fm-summary-pct { font-size: 22px; font-weight: 800; color: #7dd3fc; line-height: 1; text-align: right; }
+  .fm-summary-pct small { display: block; font-size: 10.5px; font-weight: 600; color: var(--muted); margin-top: 3px; }
+  .fm-tools { display: grid; grid-template-columns: 1fr 150px 142px; gap: 8px; }
+  .fm-tools input, .fm-tools select { padding-top: 9px; padding-bottom: 9px; font-size: 12.5px; }
+  .fm-search-wrap { position: relative; }
+  .fm-search-wrap input { padding-left: 36px; }
+  .fm-search-wrap .search-ico { left: 12px; }
+  .fm-section-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 16px 4px 9px; color: var(--muted); font-size: 11.5px; font-weight: 800; letter-spacing: 0.4px; text-transform: uppercase; }
+  .fm-folder-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(152px, 1fr)); gap: 12px; }
+  .fm-folder { position: relative; background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 9px; box-shadow: 0 10px 26px rgba(2, 6, 23, 0.28); min-width: 0; }
+  .fm-folder.disabled { opacity: 0.72; }
+  .fm-folder-art { position: relative; width: 100%; aspect-ratio: 1 / 1; border-radius: 16px; overflow: hidden; background: linear-gradient(145deg, rgba(56, 189, 248, 0.22), rgba(99, 102, 241, 0.24) 55%, rgba(15, 23, 42, 0.9)); border: 1px solid rgba(99, 132, 248, 0.24); }
+  .fm-folder.disabled .fm-folder-art { background: linear-gradient(145deg, rgba(100, 116, 139, 0.22), rgba(30, 41, 59, 0.9)); border-color: var(--line); }
+  .fm-folder-open { position: absolute; inset: 0; border: none; background: transparent; cursor: pointer; display: grid; place-items: center; padding: 0; }
+  .fm-folder-open:active { transform: scale(0.985); }
+  .fm-folder-ico { width: 64px; height: 64px; border-radius: 20px; display: grid; place-items: center; background: rgba(8, 15, 32, 0.32); border: 1px solid rgba(255, 255, 255, 0.10); color: #e0f2fe; margin-bottom: 14px; }
+  .fm-folder-ico svg { width: 38px; height: 38px; }
+  .fm-ring { position: absolute; right: 9px; bottom: 9px; width: 54px; height: 54px; border-radius: 50%; background: rgba(4, 9, 20, 0.62); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); border: 1px solid rgba(255, 255, 255, 0.10); }
+  .fm-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); display: block; }
+  .fm-ring circle { fill: none; stroke-width: 5; }
+  .fm-ring .ring-bg { stroke: rgba(148, 163, 184, 0.24); }
+  .fm-ring .ring-fg { stroke: #38bdf8; stroke-linecap: round; transition: stroke-dashoffset .45s ease; }
+  .fm-ring.done .ring-fg { stroke: #34d399; }
+  .fm-ring span { position: absolute; inset: 0; display: grid; place-items: center; font-size: 11.5px; font-weight: 800; color: #eef3ff; }
+  .fm-badge { position: absolute; top: 8px; left: 8px; display: inline-flex; align-items: center; gap: 3px; padding: 3px 7px; border-radius: 8px; font-size: 10px; font-weight: 800; background: rgba(52, 211, 153, 0.20); border: 1px solid rgba(52, 211, 153, 0.45); color: #a7f3d0; backdrop-filter: blur(6px); }
+  .fm-badge.off { background: rgba(251, 191, 36, 0.16); border-color: rgba(251, 191, 36, 0.42); color: #fde68a; }
+  .fm-badge.del { top: auto; bottom: 8px; left: 8px; background: rgba(248, 113, 113, 0.18); border-color: rgba(248, 113, 113, 0.45); color: #fecaca; }
+  .fm-more { position: absolute; top: 6px; right: 6px; width: 32px; height: 32px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.16); background: rgba(4, 9, 20, 0.62); color: #fff; font-size: 17px; font-weight: 800; line-height: 1; cursor: pointer; display: grid; place-items: center; z-index: 2; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  .fm-folder-info { padding: 8px 2px 1px; min-width: 0; }
+  .fm-folder-name { font-size: 13px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .fm-folder-sub { font-size: 11px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .fm-folder-sub b { color: #bae6fd; font-weight: 700; }
+  .fm-file-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; }
+  .fm-file { min-width: 0; border: none; background: transparent; color: var(--text); font-family: inherit; padding: 0; text-align: left; cursor: pointer; }
+  .fm-file-thumb { position: relative; width: 100%; aspect-ratio: 1 / 1; border-radius: 15px; overflow: hidden; border: 1px solid var(--line); background: linear-gradient(135deg, rgba(30, 48, 84, 0.92), rgba(15, 24, 44, 0.94)); display: grid; place-items: center; }
+  .fm-file:active .fm-file-thumb { transform: scale(0.975); }
+  .fm-file-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; background: #0b1426; }
+  .fm-file-fallback { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; color: #cbd5e1; padding: 6px; text-align: center; }
+  .fm-file-fallback .ico { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; font-size: 19px; background: rgba(56, 189, 248, 0.10); border: 1px solid rgba(56, 189, 248, 0.18); }
+  .fm-file-fallback em { font-style: normal; font-size: 10px; font-weight: 800; letter-spacing: 0.4px; color: #9fb3d1; }
+  .fm-file-thumb.has-img .fm-file-fallback { display: none; }
+  .fm-file-status { position: absolute; left: 6px; top: 6px; padding: 2px 6px; border-radius: 7px; font-size: 9.5px; font-weight: 800; background: rgba(4, 9, 20, 0.78); border: 1px solid rgba(148, 163, 184, 0.25); color: #cbd5e1; backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px); }
+  .fm-file-status.ok { background: rgba(16, 185, 129, 0.24); border-color: rgba(52, 211, 153, 0.5); color: #a7f3d0; }
+  .fm-file-status.big { left: auto; right: 6px; background: rgba(251, 191, 36, 0.2); border-color: rgba(251, 191, 36, 0.45); color: #fde68a; }
+  .fm-file-name { font-size: 12px; font-weight: 700; margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .fm-file-meta { font-size: 10.5px; color: var(--muted); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .fm-empty { padding: 30px 16px; text-align: center; color: var(--muted); font-size: 13px; }
+  .fm-trunc { margin-top: 12px; padding: 9px 12px; border-radius: 12px; background: rgba(251, 191, 36, 0.08); border: 1px solid rgba(251, 191, 36, 0.25); color: #fde68a; font-size: 12px; }
+  .fm-loading { padding: 34px 16px; text-align: center; color: var(--muted); font-size: 13px; }
+
+  .sheet { position: fixed; inset: 0; z-index: 110; display: flex; align-items: flex-end; justify-content: center; }
+  .sheet-backdrop { position: absolute; inset: 0; background: rgba(2, 6, 16, 0.68); backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px); }
+  .sheet-card { position: relative; width: min(520px, 100%); background: #0b1426; border: 1px solid var(--line-2); border-bottom: none; border-radius: 22px 22px 0 0; padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); box-shadow: 0 -20px 60px rgba(0, 0, 0, 0.55); animation: sheetUp .2s ease; }
+  @keyframes sheetUp { from { transform: translateY(28px); opacity: 0.5; } to { transform: none; opacity: 1; } }
+  .sheet-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+  .sheet-title { font-size: 16px; font-weight: 800; word-break: break-word; }
+  .sheet-path { color: var(--muted); font-size: 11px; margin-top: 2px; word-break: break-all; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .sheet .set-row { padding: 12px 0; }
+  .sheet-actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  .sheet-actions .btn { flex: 1 1 auto; }
+  .fm-warn { margin-top: 10px; padding: 9px 11px; border-radius: 11px; background: rgba(248, 113, 113, 0.09); border: 1px solid rgba(248, 113, 113, 0.3); color: #fecaca; font-size: 12px; line-height: 1.65; }
+  @media (min-width: 720px) {
+    .sheet { align-items: center; }
+    .sheet-card { border-radius: 22px; border-bottom: 1px solid var(--line-2); }
+  }
+
+  /* Full-screen viewer */
+  .viewer { position: fixed; inset: 0; z-index: 100; background: #000; display: flex; flex-direction: column; padding: 0; backdrop-filter: none; -webkit-backdrop-filter: none; animation: fadeIn .16s ease; }
+  .viewer.hidden { display: none !important; }
+  .v-top { position: absolute; top: 0; left: 0; right: 0; z-index: 8; display: flex; align-items: center; gap: 10px; padding: calc(8px + env(safe-area-inset-top)) 12px 26px; background: linear-gradient(180deg, rgba(0, 0, 0, 0.84), transparent); color: #fff; pointer-events: none; }
+  .v-top > * { pointer-events: auto; }
+  .v-icon { width: 42px; height: 42px; flex: 0 0 42px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.10); color: #fff; font-size: 16px; display: grid; place-items: center; cursor: pointer; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+  .v-icon:active { background: rgba(255, 255, 255, 0.22); }
+  .v-title-wrap { flex: 1 1 auto; min-width: 0; text-align: center; }
+  .v-title { font-weight: 700; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .v-sub { font-size: 11px; color: rgba(226, 232, 240, 0.66); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+  .v-stage { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; background: #000; touch-action: none; }
+  .v-slide { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; will-change: transform, opacity; transition: transform .18s ease, opacity .18s ease; }
+  .v-slide.dragging { transition: none; }
+  .v-slide.slide-in-left { animation: vSlideInLeft .2s ease; }
+  .v-slide.slide-in-right { animation: vSlideInRight .2s ease; }
+  @keyframes vSlideInLeft { from { transform: translateX(42px); opacity: 0.35; } to { transform: none; opacity: 1; } }
+  @keyframes vSlideInRight { from { transform: translateX(-42px); opacity: 0.35; } to { transform: none; opacity: 1; } }
+  .v-zoom { position: relative; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; transform-origin: center center; will-change: transform; }
+  .v-img { max-width: 100vw; max-height: 100vh; width: auto; height: auto; object-fit: contain; display: block; user-select: none; -webkit-user-select: none; -webkit-user-drag: none; pointer-events: none; }
+  .v-video { width: 100vw; height: 100vh; max-width: 100vw; max-height: 100vh; object-fit: contain; background: #000; display: block; }
+  .v-audio-wrap { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; width: min(460px, 90vw); padding: 20px; text-align: center; }
+  .v-audio-art { width: 150px; height: 150px; border-radius: 36px; display: grid; place-items: center; font-size: 56px; background: linear-gradient(135deg, rgba(56, 189, 248, 0.24), rgba(99, 102, 241, 0.34)); border: 1px solid rgba(99, 132, 248, 0.3); box-shadow: 0 24px 60px rgba(56, 189, 248, 0.18); }
+  .v-audio-art img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; display: block; }
+  .v-audio-name { font-size: 15px; font-weight: 800; word-break: break-word; }
+  .v-audio-wrap audio { width: 100%; }
+  .v-stage.zoomed { cursor: grab; }
+  .v-top, .v-bottom, .v-nav { transition: opacity .18s ease; }
+  .viewer.chrome-hidden .v-top, .viewer.chrome-hidden .v-bottom, .viewer.chrome-hidden .v-nav { opacity: 0; pointer-events: none; }
+  .viewer.chrome-hidden .v-top > *, .viewer.chrome-hidden .v-bottom > * { pointer-events: none; }
+  .v-pdf-frame { width: 100vw; height: 100vh; border: none; background: #fff; display: block; }
+  .v-text-frame { width: 100vw; height: 100vh; border: none; background: #0b1426; display: block; }
+  .v-doc { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 84px 22px 92px; text-align: center; color: var(--muted); font-size: 13px; max-width: 560px; }
+  .v-doc .doc-ico { width: 88px; height: 88px; border-radius: 26px; display: grid; place-items: center; font-size: 40px; background: linear-gradient(135deg, rgba(56, 189, 248, 0.18), rgba(99, 102, 241, 0.22)); border: 1px solid rgba(99, 132, 248, 0.3); }
+  .v-doc b { color: #fff; font-size: 16px; word-break: break-all; }
+  .v-doc span { line-height: 1.7; }
+  .v-loading { position: absolute; inset: 0; z-index: 2; display: flex; align-items: center; justify-content: center; gap: 9px; color: #94a3b8; font-size: 13px; pointer-events: none; padding: 20px; text-align: center; }
+  .v-loading .spinner { border-color: rgba(148, 163, 184, 0.3); border-top-color: #38bdf8; }
+  .v-nav { position: absolute; top: 50%; transform: translateY(-50%); z-index: 6; width: 44px; height: 66px; border-radius: 14px; border: 1px solid rgba(255, 255, 255, 0.10); background: rgba(10, 14, 24, 0.52); color: #fff; font-size: 30px; line-height: 1; display: grid; place-items: center; cursor: pointer; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); opacity: 0.82; }
+  .v-nav:active { background: rgba(255, 255, 255, 0.18); }
+  .v-nav:disabled { opacity: 0.12; pointer-events: none; }
+  .v-nav.prev { left: 8px; }
+  .v-nav.next { right: 8px; }
+  .v-bottom { position: absolute; left: 0; right: 0; bottom: 0; z-index: 8; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 28px 14px calc(12px + env(safe-area-inset-bottom)); background: linear-gradient(0deg, rgba(0, 0, 0, 0.86), transparent); color: #fff; pointer-events: none; }
+  .v-bottom > * { pointer-events: auto; }
+  .v-counter { font-size: 12px; font-weight: 800; color: rgba(255, 255, 255, 0.86); min-width: 54px; }
+  .v-actions { display: flex; align-items: center; gap: 7px; margin-left: auto; flex-wrap: wrap; justify-content: flex-end; }
+  .v-actions .btn { padding: 9px 13px; border-radius: 999px; }
+  .v-actions .btn.ghost { background: rgba(255, 255, 255, 0.10); border-color: rgba(255, 255, 255, 0.18); color: #fff; }
+  .v-actions .btn.subtle { background: rgba(56, 189, 248, 0.18); border-color: rgba(56, 189, 248, 0.4); color: #e0f2fe; }
+  .v-meta { position: absolute; top: 0; right: 0; bottom: 0; z-index: 12; width: min(370px, 92vw); background: rgba(8, 13, 25, 0.98); border-left: 1px solid var(--line-2); transform: translateX(105%); transition: transform .22s ease; overflow-y: auto; padding: calc(16px + env(safe-area-inset-top)) 16px calc(18px + env(safe-area-inset-bottom)); color: var(--text); box-shadow: -20px 0 60px rgba(0, 0, 0, 0.5); }
+  .v-meta.open { transform: translateX(0); }
+  .v-meta-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+  .v-meta-head b { font-size: 15px; }
+  .v-meta .meta-row { padding: 7px 0; }
+  .v-meta .meta-row b { flex: 0 0 108px; }
+  .toast { z-index: 130; }
+
+  @media (max-width: 720px) {
+    .fm-tools { grid-template-columns: 1fr 1fr; }
+    .fm-tools .fm-search-wrap { grid-column: 1 / -1; }
+    .fm-folder-grid { grid-template-columns: repeat(auto-fill, minmax(138px, 1fr)); gap: 10px; }
+    .fm-folder { border-radius: 18px; padding: 8px; }
+    .fm-folder-ico { width: 54px; height: 54px; border-radius: 17px; margin-bottom: 12px; }
+    .fm-folder-ico svg { width: 32px; height: 32px; }
+    .fm-ring { width: 48px; height: 48px; right: 7px; bottom: 7px; }
+    .fm-file-grid { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 9px; }
+    .v-nav { width: 36px; height: 54px; font-size: 25px; border-radius: 12px; }
+    .v-nav.prev { left: 3px; }
+    .v-nav.next { right: 3px; }
+    .v-actions .btn { padding: 8px 11px; font-size: 12px; }
+    .v-meta { width: min(340px, 94vw); }
+    .bottom-nav { gap: 2px; padding: 5px; }
+    .nav-btn { min-width: 0; flex: 1 1 0; padding: 8px 8px; font-size: 11.5px; gap: 4px; }
+  }
+  @media (max-width: 420px) {
+    .fm-tools { grid-template-columns: 1fr 1fr; }
+    .fm-folder-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+    .fm-file-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+    .fm-file-name { font-size: 11px; }
+    .fm-file-meta { font-size: 9.5px; }
+    .fm-file-status { font-size: 8.5px; padding: 2px 5px; }
+    .v-top { padding-left: 8px; padding-right: 8px; }
+    .v-icon { width: 38px; height: 38px; flex-basis: 38px; }
+    .v-bottom { padding-left: 10px; padding-right: 10px; }
+    .v-counter { min-width: 40px; font-size: 11px; }
+  }
 </style>
 </head>
 <body>
@@ -390,6 +567,7 @@
       <button class="nav-btn active" type="button" data-tab="home"><span class="nav-ico"><svg class="ico" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg></span>হোম</button>
       <button class="nav-btn" type="button" data-tab="gallery"><span class="nav-ico"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="m4 17 5-4.5 3.5 3 2.5-2.2L20 18"/></svg></span>গ্যালারি</button>
       <button class="nav-btn" type="button" data-tab="folders"><span class="nav-ico"><svg class="ico" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.2h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg></span>ফোল্ডার</button>
+      <button class="nav-btn" type="button" data-tab="files"><span class="nav-ico"><svg class="ico" viewBox="0 0 24 24"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v11a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5Z"/><path d="M4 9h16"/><path d="M9 13h6"/></svg></span>ফাইল</button>
       <button class="nav-btn" type="button" data-tab="settings"><span class="nav-ico"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.56 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.56-1.11 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h.08A1.7 1.7 0 0 0 10 4.09V4a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.08A1.7 1.7 0 0 0 19.91 11H20a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1Z"/></svg></span>সেটিংস</button>
     </nav>
     <div class="top-right">
@@ -409,7 +587,7 @@
       <div class="login-head">
         <span class="step-pill" id="stepPill">ধাপ ১/২</span>
         <h2 id="loginTitle">Telegram-এ লগইন করুন</h2>
-        <p class="login-sub" id="loginSub">আপনার ফোন নাম্বার দিন — Telegram অ্যাপে বা SMS-এ একটি কোড যাবে। কোড দিয়ে লগইন করলেই স্বয়ংক্রিয় ব্যাকআপ চালু হয়ে যাবে।</p>
+        <p class="login-sub" id="loginSub">আপনার ফোন নাম্বার দিন — Telegram অ্যাপে বা SMS-এ একটি কোড যাবে। লগইন করলে নিজে থেকে কিছু আপলোড হবে না; আপনি চাইলে “এখনই ব্যাকআপ” চাপুন বা সেটিংস থেকে স্বয়ংক্রিয় ব্যাকআপ চালু করুন।</p>
       </div>
 
       <form id="phoneForm" class="form hidden" autocomplete="off">
@@ -491,6 +669,10 @@
           <span class="next-scan" id="nextScanText"></span>
         </div>
         <div id="pausedNote" class="notice warn hidden">⏸ ব্যাকআপ থামানো আছে — “ব্যাকআপ শুরু করুন” চাপা পর্যন্ত নতুন ফাইল আপলোড বা স্বয়ংক্রিয় স্ক্যান হবে না।</div>
+        <div id="autoOffNote" class="notice info hidden">
+          ℹ️ স্বয়ংক্রিয় ব্যাকআপ বন্ধ আছে (ডিফল্ট) — নিজে থেকে কোনো ফাইল আপলোড হবে না। চাইলে সেটিংস থেকে চালু করুন, অথবা উপরের “এখনই ব্যাকআপ” চাপুন।
+          <div><button class="btn subtle tiny" type="button" data-goto="settings">সেটিংসে গিয়ে চালু করুন</button></div>
+        </div>
       </div>
 
       <div class="card progress-card hidden" id="progressCard">
@@ -508,6 +690,15 @@
         <div class="card stat"><div class="stat-icon">💾</div><div><div class="stat-num" id="statBytes">0 B</div><div class="stat-label">মোট ব্যাকআপ সাইজ</div></div></div>
         <div class="card stat"><div class="stat-icon">⚡</div><div><div class="stat-num" id="statCycle">0</div><div class="stat-label">শেষ রাউন্ডে আপলোড</div></div></div>
         <div class="card stat"><div class="stat-icon">🕒</div><div><div class="stat-num" id="statLast">কখনো না</div><div class="stat-label">শেষ ব্যাকআপ</div></div></div>
+      </div>
+
+      <div class="card ov-card" id="ovCard">
+        <div class="ov-top"><b>📊 স্টোরেজ ওভারভিউ</b><span class="muted small" id="ovPct">—</span></div>
+        <div class="ov-bar"><div class="ov-fill" id="ovFill"></div></div>
+        <div class="ov-sub">
+          <span id="ovText">লোড হচ্ছে…</span>
+          <button class="link" type="button" data-goto="files">ফাইল ম্যানেজার খুলুন →</button>
+        </div>
       </div>
 
       <div class="card">
@@ -605,17 +796,62 @@
       </div>
     </div>
 
+    <!-- FILE MANAGER -->
+    <div id="tab-files" class="panel hidden">
+      <div class="card fm-head">
+        <div class="fm-top">
+          <div>
+            <div class="label">ফাইল ম্যানেজার</div>
+            <div class="vault-name" id="fsTitle">ফোনের ফাইল</div>
+          </div>
+          <div class="fm-top-actions">
+            <button id="fsMenuBtn" class="btn ghost tiny" type="button" title="বর্তমান ফোল্ডারের অপশন">⋮ অপশন</button>
+            <button id="fsRefreshBtn" class="btn ghost tiny" type="button">রিফ্রেশ</button>
+          </div>
+        </div>
+        <div class="fm-crumb-row">
+          <button id="fsUpBtn" class="fm-up" type="button" title="উপরে যান" aria-label="উপরে যান">‹</button>
+          <div class="fm-crumbs" id="fsCrumbs"></div>
+        </div>
+        <div class="fm-summary">
+          <div>
+            <div class="fm-summary-title" id="fsSummaryTitle">—</div>
+            <div class="fm-summary-sub" id="fsSummarySub">—</div>
+          </div>
+          <div class="fm-summary-pct"><span id="fsPct">০%</span><small>ব্যাকআপ সম্পন্ন</small></div>
+        </div>
+        <div class="progress-bar" style="margin-bottom:12px"><div class="progress-fill" id="fsProgressFill" style="width:0%"></div></div>
+        <div class="fm-tools">
+          <div class="fm-search-wrap">
+            <span class="search-ico">🔍</span>
+            <input id="fsSearch" type="search" placeholder="এই ফোল্ডারে ফাইল খুঁজুন…" autocomplete="off">
+          </div>
+          <select id="fsSort" aria-label="সাজান">
+            <option value="name">নাম অনুযায়ী</option>
+            <option value="size">সাইজ অনুযায়ী</option>
+            <option value="date">তারিখ অনুযায়ী</option>
+            <option value="kind">ধরন অনুযায়ী</option>
+          </select>
+          <select id="fsOrder" aria-label="ক্রম">
+            <option value="asc">উর্ধ্বক্রম</option>
+            <option value="desc">নিম্নক্রম</option>
+          </select>
+        </div>
+      </div>
+      <div id="fsBody" class="card"></div>
+    </div>
+
     <!-- SETTINGS -->
     <div id="tab-settings" class="panel hidden">
       <div class="card" id="settingsCard">
         <div class="card-head"><h3>⚙️ সেটিংস</h3></div>
         <div class="set-group">স্বয়ংক্রিয় ব্যাকআপ</div>
         <div class="set-row">
-          <div><div class="set-title">স্বয়ংক্রিয় ব্যাকআপ</div><div class="muted small">নতুন ও পরিবর্তিত ফাইল নিজে নিজে আপলোড হবে</div></div>
+          <div><div class="set-title">স্বয়ংক্রিয় ব্যাকআপ (ঐচ্ছিক)</div><div class="muted small" id="setAutoDesc">ডিফল্টভাবে বন্ধ — চালু করলেই নতুন ও পরিবর্তিত ফাইল নিজে নিজে আপলোড হবে</div></div>
           <label class="switch"><input type="checkbox" id="setAuto"><span></span></label>
         </div>
         <div class="set-row">
-          <div><div class="set-title">ব্যাকআপ ইন্টারভাল</div><div class="muted small">প্রতি কত মিনিট পর পর স্ক্যান হবে</div></div>
+          <div><div class="set-title">ব্যাকআপ ইন্টারভাল</div><div class="muted small">স্বয়ংক্রিয় ব্যাকআপ চালু থাকলে প্রতি কত মিনিট পর পর স্ক্যান হবে</div></div>
           <div class="inline"><input id="setInterval" type="number" min="1" max="1440" step="1"><span class="muted small">মিনিট</span></div>
         </div>
         <div class="set-row">
@@ -660,9 +896,10 @@
       <div class="card">
         <div class="card-head"><h3>ℹ️ অ্যাপ সম্পর্কে</h3><span class="badge" id="aboutVersion">v{{VERSION}}</span></div>
         <div class="about-text">
-          MTBackup — Telegram MTProto (user client) ক্লাউড ব্যাকআপ ও গ্যালারি।<br>
+          MTBackup — Telegram MTProto (user client) ক্লাউড ব্যাকআপ, ফাইল ম্যানেজার ও ফুল-স্ক্রিন গ্যালারি।<br>
           ফাইল সরাসরি আপনার নিজের Telegram ভল্টে যায় — মাঝখানে কোনো সার্ভার নেই।<br>
-          সেশন ও সেটিংস শুধু এই ডিভাইসে থাকে। লগআউট করলে সেশন মুছে যায়, ব্যাকআপ করা ফাইল Telegram-এ থেকে যায়।
+          সেশন ও সেটিংস শুধু এই ডিভাইসে থাকে। লগআউট করলে সেশন মুছে যায়, ব্যাকআপ করা ফাইল Telegram-এ থেকে যায়।<br>
+          স্বয়ংক্রিয় ব্যাকআপ ডিফল্টভাবে বন্ধ — আপনি নিজে চালু না করা পর্যন্ত কিছু আপলোড হয় না। প্রতিটি ফোল্ডারের ⋮ মেনু থেকে আলাদাভাবে ব্যাকআপ চালু/বন্ধ এবং ব্যাকআপের পর ফাইল মুছে ফেলার নিয়ম সেট করা যায়।
         </div>
         <div class="save-row" style="justify-content: flex-start">
           <button id="logoutBtn" class="btn danger" type="button">লগআউট</button>
@@ -682,30 +919,61 @@
   <button class="nav-btn active" type="button" data-tab="home"><span class="nav-ico"><svg class="ico" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg></span>হোম</button>
   <button class="nav-btn" type="button" data-tab="gallery"><span class="nav-ico"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="m4 17 5-4.5 3.5 3 2.5-2.2L20 18"/></svg></span>গ্যালারি</button>
   <button class="nav-btn" type="button" data-tab="folders"><span class="nav-ico"><svg class="ico" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.2h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg></span>ফোল্ডার</button>
+  <button class="nav-btn" type="button" data-tab="files"><span class="nav-ico"><svg class="ico" viewBox="0 0 24 24"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v11a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5Z"/><path d="M4 9h16"/><path d="M9 13h6"/></svg></span>ফাইল</button>
   <button class="nav-btn" type="button" data-tab="settings"><span class="nav-ico"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.56 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.56-1.11 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h.08A1.7 1.7 0 0 0 10 4.09V4a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.08A1.7 1.7 0 0 0 19.91 11H20a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1Z"/></svg></span>সেটিংস</button>
 </nav>
 
-<!-- Gallery viewer -->
-<div id="viewer" class="viewer hidden" role="dialog" aria-modal="true">
-  <div class="viewer-card">
-    <div class="viewer-head">
-      <div class="viewer-title-wrap">
-        <div class="viewer-title" id="viewerTitle">—</div>
-        <div class="viewer-sub" id="viewerSub"></div>
+<!-- Folder options sheet (⋮ menu) -->
+<div id="folderMenu" class="sheet hidden" role="dialog" aria-modal="true" aria-label="ফোল্ডার অপশন">
+  <div class="sheet-backdrop" data-fm-close="1"></div>
+  <div class="sheet-card">
+    <div class="sheet-head">
+      <div>
+        <div class="sheet-title" id="fmTitle">ফোল্ডার</div>
+        <div class="sheet-path" id="fmPath"></div>
       </div>
-      <button class="v-close" id="viewerClose" type="button" aria-label="বন্ধ করুন">✕</button>
+      <button class="v-icon" id="fmClose" type="button" aria-label="বন্ধ করুন" style="background:rgba(148,163,184,.12);border-color:var(--line-2);color:#e2e8f0;width:36px;height:36px;flex-basis:36px">✕</button>
     </div>
-    <div class="viewer-body" id="viewerBody"></div>
-    <div class="viewer-bar">
-      <button class="btn subtle tiny" id="viewerPrev" type="button">‹ আগের</button>
-      <div class="viewer-actions">
-        <button class="btn primary tiny" id="viewerOpen" type="button">খুলুন</button>
-        <a class="btn subtle tiny" id="viewerDownload" href="#" target="_blank" rel="noopener">ডাউনলোড</a>
-      </div>
-      <button class="btn subtle tiny" id="viewerNext" type="button">পরের ›</button>
+    <div class="set-row">
+      <div><div class="set-title">এই ফোল্ডার ব্যাকআপ করা হবে</div><div class="muted small">বন্ধ থাকলে এই ফোল্ডার ও এর ভেতরের সব কিছু ব্যাকআপ থেকে বাদ থাকবে</div></div>
+      <label class="switch"><input type="checkbox" id="fmBackup"><span></span></label>
     </div>
-    <div class="viewer-meta" id="viewerMeta"></div>
+    <div class="set-row">
+      <div><div class="set-title">ব্যাকআপের পর ফাইল মুছে ফেলা হবে</div><div class="muted small">শুধু সফলভাবে আপলোড হওয়ার পর স্থানীয় ফাইল মুছে যাবে (Telegram ভল্টে থাকবে)</div></div>
+      <label class="switch"><input type="checkbox" id="fmDelete"><span></span></label>
+    </div>
+    <div class="fm-warn hidden" id="fmWarn">⚠️ সতর্কতা: ব্যাকআপের পর ফাইল ফোন থেকে স্থায়ীভাবে মুছে যাবে। Telegram ভল্ট থেকে পরে আবার ডাউনলোড করা যাবে। আপলোডের সময় ফাইল পরিবর্তিত হলে সেটি মুছবে না।</div>
+    <div class="sheet-actions">
+      <button class="btn subtle" id="fmBackupNow" type="button">▶ এখনই ব্যাকআপ শুরু করুন</button>
+      <button class="btn primary" id="fmOpen" type="button">ফোল্ডার খুলুন</button>
+    </div>
   </div>
+</div>
+
+<!-- Gallery & file viewer (true full-screen) -->
+<div id="viewer" class="viewer hidden" role="dialog" aria-modal="true" aria-label="ফাইল ভিউয়ার">
+  <div class="v-top">
+    <button class="v-icon" id="viewerClose" type="button" aria-label="বন্ধ করুন">✕</button>
+    <div class="v-title-wrap">
+      <div class="v-title" id="viewerTitle">—</div>
+      <div class="v-sub" id="viewerSub"></div>
+    </div>
+    <button class="v-icon" id="viewerInfoBtn" type="button" aria-label="বিস্তারিত তথ্য">ⓘ</button>
+  </div>
+  <div class="v-stage" id="viewerStage">
+    <button class="v-nav prev" id="viewerPrev" type="button" aria-label="আগের">‹</button>
+    <div class="v-slide" id="viewerBody"></div>
+    <button class="v-nav next" id="viewerNext" type="button" aria-label="পরের">›</button>
+  </div>
+  <div class="v-bottom">
+    <div class="v-counter" id="viewerCounter"></div>
+    <div class="v-actions">
+      <button class="btn subtle" id="viewerOpen" type="button">খুলুন</button>
+      <a class="btn ghost" id="viewerDownload" href="#" target="_blank" rel="noopener">ডাউনলোড</a>
+      <button class="btn ghost" id="viewerFullBtn" type="button" title="ফুল-স্ক্রিন টগল" aria-label="ফুল-স্ক্রিন">⛶</button>
+    </div>
+  </div>
+  <div class="v-meta" id="viewerMeta"></div>
 </div>
 
 <div id="toast" class="toast"></div>
@@ -820,7 +1088,8 @@
     const parts = [];
     if (TOKEN) parts.push('token=' + encodeURIComponent(TOKEN));
     if (extra) parts.push(extra);
-    return url + (parts.length ? '?' + parts.join('&') : '');
+    if (!parts.length) return url;
+    return url + (url.indexOf('?') >= 0 ? '&' : '?') + parts.join('&');
   }
 
   function thumbURL(item, bust) {
@@ -940,7 +1209,7 @@
       setTimeout(() => { try { if (document.activeElement !== $('passwordInput')) $('passwordInput').focus(); } catch (e) {} }, 60);
     } else {
       $('loginTitle').textContent = 'Telegram-এ লগইন করুন';
-      $('loginSub').textContent = 'আপনার ফোন নাম্বার দিন — Telegram অ্যাপে বা SMS-এ একটি কোড যাবে। কোড দিয়ে লগইন করলেই স্বয়ংক্রিয় ব্যাকআপ চালু হয়ে যাবে।';
+      $('loginSub').textContent = 'আপনার ফোন নাম্বার দিন — Telegram অ্যাপে বা SMS-এ একটি কোড যাবে। লগইন করলে নিজে থেকে কিছু আপলোড হবে না; আপনি চাইলে “এখনই ব্যাকআপ” চাপুন বা সেটিংস থেকে স্বয়ংক্রিয় ব্যাকআপ চালু করুন।';
     }
 
     if (!apiDirty && document.activeElement !== $('apiIdInput')) $('apiIdInput').value = s.api_id || '';
@@ -959,10 +1228,11 @@
   }
 
   /* ---------------- Tabs ---------------- */
+  const TABS = ['home', 'gallery', 'folders', 'files', 'settings'];
   function showTab(name) {
-    if (['home', 'gallery', 'folders', 'settings'].indexOf(name) < 0) name = 'home';
+    if (TABS.indexOf(name) < 0) name = 'home';
     activeTab = name;
-    ['home', 'gallery', 'folders', 'settings'].forEach((t) => {
+    TABS.forEach((t) => {
       const panel = $('tab-' + t);
       if (panel) panel.classList.toggle('hidden', t !== name);
     });
@@ -974,6 +1244,11 @@
       if (!G.loaded) loadGallery(true);
       else if (G.stale) loadGallery(true);
     }
+    if (name === 'files') {
+      if (!FS.loaded) loadFS(FS.path, true);
+      else if (FS.stale) loadFS(FS.path, true);
+    }
+    if (name === 'home') loadFsOverview(true);
   }
 
   document.querySelectorAll('.nav-btn').forEach((b) => {
@@ -1070,7 +1345,8 @@
     startBtn.disabled = false;
     nowBtn.disabled = busy;
     $('pausedNote').classList.toggle('hidden', !paused);
-    $('nextScanText').textContent = paused ? '⏸ থামানো অবস্থায় আছে' : nextScanText(s.next_scan);
+    $('autoOffNote').classList.toggle('hidden', paused || !!s.auto_backup);
+    $('nextScanText').textContent = paused ? '⏸ থামানো অবস্থায় আছে' : (s.auto_backup ? nextScanText(s.next_scan) : 'স্বয়ংক্রিয় ব্যাকআপ: বন্ধ');
 
     const pc = $('progressCard');
     if (busy && !paused) {
@@ -1132,6 +1408,7 @@
     if ((s.backed_up_files || 0) !== lastFilesCount) {
       lastFilesCount = s.backed_up_files || 0;
       G.stale = true;
+      FS.stale = true;
       scheduleDataReload();
     }
   }
@@ -1140,7 +1417,9 @@
     clearTimeout(reloadTimer);
     reloadTimer = setTimeout(() => {
       loadRecent();
+      loadFsOverview(true);
       if (G.loaded && activeTab === 'gallery' && $('viewer').classList.contains('hidden')) loadGallery(true);
+      if (FS.loaded && activeTab === 'files' && $('viewer').classList.contains('hidden')) loadFS(FS.path, true);
     }, 900);
   }
 
@@ -1185,7 +1464,16 @@
         G.lastGroupKey = '';
         $('galleryList').innerHTML = '';
         $('galleryEmpty').classList.add('hidden');
+        FS.loaded = false;
+        FS.stale = true;
+        FS.data = null;
+        FS.path = '';
+        FS.q = '';
+        FS.root = '';
+        FS_ITEMS_CLEAR();
+        $('fsBody').innerHTML = '';
         loadRecent();
+        loadFsOverview(true);
       }
       forcePhone = false;
       $('loginView').classList.add('hidden');
@@ -1413,9 +1701,16 @@
   function enqueueThumb(it) {
     if (!it || it.has_thumb || it._queued) return;
     const ext = (it.ext || '').toLowerCase();
-    if (it.kind !== 'video' && ext !== 'pdf') return;
-    if (!it.has_local) return;
-    if (ext === 'pdf' && !(IS_ANDROID && NATIVE && typeof NATIVE.pdfThumb === 'function')) return;
+    // Images are generated on demand by GET /api/thumb/:id; videos can be
+    // captured from streamed frames (local or Telegram vault); PDFs are rendered
+    // by Android's native PdfRenderer when the file is on the device.
+    if (it.kind === 'video') {
+      if (!it.has_local && !it.msg_id) return;
+    } else if (ext === 'pdf') {
+      if (!it.has_local || !isNativePdfAvailable()) return;
+    } else {
+      return;
+    }
     it._queued = true;
     thumbQueue.push(it);
     pumpThumbs();
@@ -1538,27 +1833,537 @@
     } catch (e) { /* non-fatal */ }
   }
 
-  /* ---------------- Viewer ---------------- */
+  /* ---------------- File manager (v1.3) ---------------- */
+  const FS = {
+    loaded: false, stale: false, data: null, path: '', root: '',
+    q: '', sort: 'name', order: 'asc', seq: 0, loading: false, fileOrder: []
+  };
+  const FS_ITEMS = {};
+  const FS_QUEUED = {};
+  let fsThumbQueue = [];
+  let fsThumbBusy = false;
+  let fsSearchTimer = null;
+
+  function FS_ITEMS_CLEAR() {
+    for (const k in FS_ITEMS) delete FS_ITEMS[k];
+    for (const k in FS_QUEUED) delete FS_QUEUED[k];
+    fsThumbQueue = [];
+    FS.fileOrder = [];
+  }
+  function bnNum(n) { return (Number(n) || 0).toLocaleString('bn-BD'); }
+
+  function fsThumbURL(f, bust) {
+    const u = f && f.thumb_url ? f.thumb_url : '';
+    return withTok(u, bust ? ('v=' + Date.now()) : '');
+  }
+  function fsMediaURL(f, download) {
+    const u = f && f.media_url ? f.media_url : '';
+    return withTok(u, download ? 'download=1' : '');
+  }
+
+  function fsKindGlyph(f) {
+    const ext = (f.ext || '').toLowerCase();
+    if (ext === 'pdf') return '📕';
+    if (['doc', 'docx', 'odt', 'rtf', 'txt', 'md', 'log'].indexOf(ext) >= 0) return '📝';
+    if (['xls', 'xlsx', 'csv', 'ods'].indexOf(ext) >= 0) return '📊';
+    if (['ppt', 'pptx', 'odp'].indexOf(ext) >= 0) return '📽️';
+    if (['zip', 'rar', '7z', 'tar', 'gz'].indexOf(ext) >= 0) return '🗜️';
+    if (['apk', 'exe', 'msi', 'dmg', 'deb'].indexOf(ext) >= 0) return '📦';
+    if (f.kind === 'video') return '🎬';
+    if (f.kind === 'audio') return '🎵';
+    if (f.kind === 'image') return '🖼️';
+    return '📄';
+  }
+  function fsExtLabel(f) {
+    const ext = (f.ext || '').toLowerCase();
+    if (ext) return ext.toUpperCase();
+    if (f.kind === 'image') return 'IMG';
+    if (f.kind === 'video') return 'VIDEO';
+    if (f.kind === 'audio') return 'AUDIO';
+    return 'FILE';
+  }
+
+  function normFSItem(f) {
+    const dev = (S && S.device_name) || '';
+    const rel = f.rel || f.name || '';
+    const rp = rel ? (dev ? ('MTBackup/' + dev + '/' + rel) : rel) : '';
+    return {
+      id: f.id, name: f.name, path: f.path, remote_path: rp, device: dev, remote: false,
+      kind: f.kind, ext: f.ext, mime: f.mime, size: f.size,
+      taken_at: f.mtime || 0, uploaded_at: f.uploaded_at || '',
+      msg_id: f.msg_id || 0, has_thumb: !!f.has_thumb, has_local: true,
+      width: 0, height: 0, thumb_url: f.thumb_url, media_url: f.media_url,
+      backed_up: !!f.backed_up, too_large: !!f.too_large, _fs: true
+    };
+  }
+
+  function fsRingHTML(pct) {
+    const r = 21, c = 2 * Math.PI * r;
+    const off = c * (1 - Math.max(0, Math.min(100, pct)) / 100);
+    return '<div class="fm-ring' + (pct >= 100 ? ' done' : '') + '" title="' + pct + '% ব্যাকআপ সম্পন্ন">' +
+      '<svg viewBox="0 0 52 52" aria-hidden="true"><circle class="ring-bg" cx="26" cy="26" r="' + r + '"></circle>' +
+      '<circle class="ring-fg" cx="26" cy="26" r="' + r + '" stroke-dasharray="' + c.toFixed(1) + '" stroke-dashoffset="' + off.toFixed(1) + '"></circle></svg>' +
+      '<span>' + pct + '%</span></div>';
+  }
+
+  const FM_FOLDER_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.2h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>';
+
+  function fsFolderTileHTML(f) {
+    const pct = Math.max(0, Math.min(100, Number(f.percent) || 0));
+    const on = !!f.backup_enabled;
+    return '<article class="fm-folder' + (on ? '' : ' disabled') + '">' +
+      '<div class="fm-folder-art">' +
+        '<button type="button" class="fm-folder-open" data-fs-open="' + esc(f.path) + '" aria-label="' + esc(f.name) + ' খুলুন">' +
+          '<span class="fm-folder-ico">' + FM_FOLDER_SVG + '</span>' +
+        '</button>' +
+        '<span class="fm-badge' + (on ? '' : ' off') + '">' + (on ? '✓ ব্যাকআপ চালু' : '⏸ বন্ধ') + '</span>' +
+        (f.delete_after ? '<span class="fm-badge del">🗑 আপলোডের পর মুছবে</span>' : '') +
+        fsRingHTML(pct) +
+        '<button type="button" class="fm-more" data-fs-menu="' + esc(f.path) + '" aria-label="ফোল্ডার অপশন" title="ফোল্ডার অপশন">⋮</button>' +
+      '</div>' +
+      '<div class="fm-folder-info">' +
+        '<div class="fm-folder-name" title="' + esc(f.name) + '">' + esc(f.name) + '</div>' +
+        '<div class="fm-folder-sub"><b>' + bnNum(f.backed_files) + ' / ' + bnNum(f.total_files) + '</b> ফাইল ব্যাকআপ</div>' +
+        '<div class="fm-folder-sub">' + fmtBytes(f.backed_bytes || 0) + ' / ' + fmtBytes(f.total_bytes || 0) + '</div>' +
+      '</div></article>';
+  }
+
+  function fsFileTileHTML(f) {
+    const isImg = f.kind === 'image';
+    const showImg = isImg || !!f.has_thumb;
+    const imgHTML = showImg
+      ? '<img loading="lazy" decoding="async" alt="" src="' + esc(fsThumbURL(f, false)) + '" onerror="this.parentNode.classList.remove(\'has-img\');this.remove()">'
+      : '';
+    let badge = '';
+    if (f.backed_up) badge = '<span class="fm-file-status ok">✓ ব্যাকআপ</span>';
+    else if (f.too_large) badge = '<span class="fm-file-status big">সীমার বেশি</span>';
+    else if (f.kind === 'video' || (f.ext || '').toLowerCase() === 'pdf') badge = '<span class="fm-file-status">অপেক্ষমাণ</span>';
+    let meta = fmtBytes(f.size || 0);
+    if (f.msg_id) meta += ' • #' + f.msg_id;
+    else if (!f.backed_up) meta += ' • নতুন';
+    return '<button type="button" class="fm-file" data-fs-file="' + esc(f.id) + '" aria-label="' + esc(f.name) + '">' +
+      '<div class="fm-file-thumb' + (showImg ? ' has-img' : '') + '">' +
+        '<span class="fm-file-fallback"><span class="ico">' + esc(fsKindGlyph(f)) + '</span><em>' + esc(fsExtLabel(f)) + '</em></span>' +
+        imgHTML + badge +
+      '</div>' +
+      '<div class="fm-file-name" title="' + esc(f.name) + '">' + esc(f.name) + '</div>' +
+      '<div class="fm-file-meta">' + esc(meta) + '</div>' +
+      '</button>';
+  }
+
+  function fsCrumbHTML(d) {
+    const crumbs = [];
+    const rootName = d.root ? d.root.split('/').filter(Boolean).pop() : 'স্টোরেজ';
+    crumbs.push({ label: rootName, path: d.root || '' });
+    const rel = (d.rel || '').replace(/^\/+|\/+$/g, '');
+    if (rel) {
+      let acc = d.root || '';
+      rel.split('/').forEach((seg) => {
+        acc = acc.replace(/\/+$/, '') + '/' + seg;
+        crumbs.push({ label: seg, path: acc });
+      });
+    }
+    return crumbs.map((c, i) => {
+      const cur = i === crumbs.length - 1;
+      return (i ? '<span class="fm-crumb-sep">›</span>' : '') +
+        '<button type="button" class="fm-crumb' + (cur ? ' current' : '') + '" data-fs-open="' + esc(c.path) + '">' + esc(c.label) + '</button>';
+    }).join('');
+  }
+
+  function renderFS() {
+    const d = FS.data;
+    if (!d) return;
+    const pct = Math.max(0, Math.min(100, Number(d.percent) || 0));
+    $('fsTitle').textContent = d.is_root ? 'ফোনের ফাইল (স্টোরেজ)' : d.name;
+    $('fsCrumbs').innerHTML = fsCrumbHTML(d);
+    $('fsUpBtn').disabled = !!d.is_root || !d.parent;
+    $('fsUpBtn').dataset.fsUp = d.parent || '';
+    $('fsSummaryTitle').textContent = d.is_root ? 'সম্পূর্ণ স্টোরেজ' : d.name;
+    $('fsSummarySub').textContent = bnNum(d.backed_files) + ' / ' + bnNum(d.total_files) + ' ফাইল ব্যাকআপ হয়েছে • ' + fmtBytes(d.backed_bytes || 0) + ' / ' + fmtBytes(d.total_bytes || 0);
+    $('fsPct').textContent = pct + '%';
+    $('fsProgressFill').style.width = pct + '%';
+    const search = $('fsSearch');
+    if (search && document.activeElement !== search) search.value = FS.q || '';
+    $('fsSort').value = FS.sort;
+    $('fsOrder').value = FS.order;
+    const menuBtn = $('fsMenuBtn');
+    if (menuBtn) menuBtn.disabled = false;
+
+    const folders = d.folders || [];
+    const files = d.files || [];
+    FS.fileOrder = [];
+    let html = '';
+    if (d.truncated) html += '<div class="fm-trunc">⚠️ এই ফোল্ডারে অনেক বেশি আইটেম আছে — প্রথম অংশটি দেখানো হচ্ছে। খুঁজতে সার্চ ব্যবহার করুন।</div>';
+    if (folders.length) {
+      html += '<div class="fm-section-title"><span>ফোল্ডার</span><span>' + bnNum(folders.length) + ' টি</span></div>' +
+        '<div class="fm-folder-grid">' + folders.map(fsFolderTileHTML).join('') + '</div>';
+    }
+    if (files.length) {
+      html += '<div class="fm-section-title"><span>ফাইল</span><span>' + bnNum(files.length) + ' টি</span></div>' +
+        '<div class="fm-file-grid">' + files.map((f) => {
+          const n = normFSItem(f);
+          FS_ITEMS[n.id] = n;
+          FS.fileOrder.push(n.id);
+          return fsFileTileHTML(f);
+        }).join('') + '</div>';
+    }
+    if (!folders.length && !files.length) {
+      html += '<div class="fm-empty">' + (FS.q ? ('“' + esc(FS.q) + '” নামে কিছু পাওয়া যায়নি।') : 'এই ফোল্ডার খালি।') + '</div>';
+    }
+    if (d.is_root) {
+      html += '<div class="fm-trunc" style="background:rgba(56,189,248,.07);border-color:rgba(56,189,248,.24);color:#bae6fd">💡 যেকোনো ফোল্ডারের <b>⋮</b> মেনু থেকে ঠিক করুন — “এই ফোল্ডার ব্যাকআপ করা হবে” এবং “ব্যাকআপের পর ফাইল মুছে ফেলা হবে”। উপরের <b>⋮ অপশন</b> বোতাম দিয়ে বর্তমান ফোল্ডারের নিয়মও বদলানো যায়।</div>';
+    }
+    $('fsBody').innerHTML = html;
+
+    let started = 0;
+    files.forEach((f) => {
+      if (f.has_thumb) return;
+      const ext = (f.ext || '').toLowerCase();
+      const eligible = f.kind === 'video' || (ext === 'pdf' && isNativePdfAvailable());
+      if (!eligible) return;
+      if (started >= 80) return;
+      if (FS_QUEUED[f.path]) return;
+      started++;
+      FS_QUEUED[f.path] = true;
+      fsThumbQueue.push(f);
+    });
+    if (started) pumpFSThumbs();
+  }
+
+  async function loadFS(path, reset) {
+    if (!S || !S.authorized) return;
+    if (reset) {
+      FS.path = path || '';
+      FS.seq++;
+    }
+    const seq = FS.seq;
+    FS.loading = true;
+    if (reset) $('fsBody').innerHTML = '<div class="fm-loading">ফোল্ডার লোড হচ্ছে…</div>';
+    try {
+      const extra = 'path=' + encodeURIComponent(FS.path || '') +
+        '&q=' + encodeURIComponent(FS.q || '') +
+        '&sort=' + encodeURIComponent(FS.sort) +
+        '&order=' + encodeURIComponent(FS.order);
+      const data = await api('/api/fs?' + extra);
+      if (seq !== FS.seq) return;
+      FS.loaded = true;
+      FS.stale = false;
+      FS.data = data;
+      FS.path = data.path || FS.path;
+      FS.root = data.root || FS.root;
+      renderFS();
+    } catch (e) {
+      if (seq !== FS.seq) return;
+      $('fsBody').innerHTML = '<div class="fm-empty">⚠️ ' + esc(e.message || 'ফোল্ডার লোড করা যায়নি') + '</div>';
+    } finally {
+      if (seq === FS.seq) FS.loading = false;
+    }
+  }
+
+  /* ---------------- Storage overview (home card) ---------------- */
+  let ovBusy = false, ovAt = 0;
+  async function loadFsOverview(force) {
+    if (!S || !S.authorized) return;
+    if (ovBusy) return;
+    if (!force && Date.now() - ovAt < 25000) return;
+    ovBusy = true;
+    try {
+      const d = await api('/api/fs');
+      ovAt = Date.now();
+      const pct = Math.max(0, Math.min(100, Number(d.percent) || 0));
+      $('ovFill').style.width = (d.total_files ? Math.max(pct, 2) : 0) + '%';
+      $('ovPct').textContent = pct + '% ব্যাকআপ সম্পন্ন';
+      $('ovText').textContent = bnNum(d.backed_files) + ' / ' + bnNum(d.total_files) + ' ফাইল • ' + fmtBytes(d.backed_bytes || 0) + ' / ' + fmtBytes(d.total_bytes || 0);
+      if (!FS.root) FS.root = d.root || '';
+    } catch (e) { /* non-fatal */ }
+    finally { ovBusy = false; }
+  }
+
+  /* ---------------- File manager thumbnails (video frame / PDF page) ---------------- */
+  function fsVideoThumbBlob(f) {
+    return new Promise((resolve) => {
+      let settled = false;
+      const v = document.createElement('video');
+      v.preload = 'metadata';
+      v.muted = true;
+      v.playsInline = true;
+      v.setAttribute('playsinline', '');
+      const finish = (blob) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        try { v.removeAttribute('src'); v.load(); } catch (e) {}
+        resolve(blob || null);
+      };
+      const timer = setTimeout(() => finish(null), 18000);
+      const capture = () => {
+        try {
+          const vw = v.videoWidth || 0, vh = v.videoHeight || 0;
+          if (!vw || !vh) { finish(null); return; }
+          const w = 360, h = Math.max(1, Math.round(w * vh / vw));
+          const c = document.createElement('canvas');
+          c.width = w; c.height = h;
+          const ctx = c.getContext('2d');
+          ctx.drawImage(v, 0, 0, w, h);
+          c.toBlob((b) => finish(b), 'image/jpeg', 0.78);
+        } catch (e) { finish(null); }
+      };
+      v.onloadeddata = () => {
+        try {
+          const d = isFinite(v.duration) && v.duration > 0 ? v.duration : 0;
+          v.currentTime = d > 4 ? Math.min(1.5, d / 4) : 0.1;
+        } catch (e) { capture(); }
+      };
+      v.onseeked = capture;
+      v.onerror = () => finish(null);
+      v.src = fsMediaURL(f, false) + '#t=0.1';
+    });
+  }
+
+  function fsPdfThumbBlob(f) {
+    try {
+      if (!isNativePdfAvailable()) return null;
+      const dataUrl = NATIVE.pdfThumb(f.path, 420);
+      if (!dataUrl || typeof dataUrl !== 'string' || dataUrl.indexOf('base64,') < 0) return null;
+      return dataUrlToBlob(dataUrl);
+    } catch (e) { return null; }
+  }
+
+  async function uploadFSThumb(f, blob) {
+    const headers = { 'Content-Type': blob.type || 'image/jpeg' };
+    if (TOKEN) headers['X-Token'] = TOKEN;
+    const res = await fetch(withTok('/api/fs/thumb', 'path=' + encodeURIComponent(f.path)), { method: 'POST', headers: headers, body: blob });
+    if (!res.ok) throw new Error('fs thumb upload failed');
+  }
+
+  function applyFSThumb(f) {
+    f.has_thumb = true;
+    const n = FS_ITEMS[f.id];
+    if (n) { n.has_thumb = true; n._bust = Date.now(); }
+    const tile = document.querySelector('.fm-file[data-fs-file="' + f.id + '"] .fm-file-thumb');
+    if (!tile) return;
+    let img = tile.querySelector('img');
+    if (!img) {
+      img = document.createElement('img');
+      img.loading = 'lazy';
+      img.decoding = 'async';
+      img.alt = '';
+      img.onerror = function () { this.parentNode.classList.remove('has-img'); this.remove(); };
+      tile.insertBefore(img, tile.querySelector('.fm-file-status'));
+    }
+    tile.classList.add('has-img');
+    img.src = fsThumbURL(f, true);
+  }
+
+  async function pumpFSThumbs() {
+    if (fsThumbBusy) return;
+    fsThumbBusy = true;
+    while (fsThumbQueue.length) {
+      const f = fsThumbQueue.shift();
+      try {
+        let blob = null;
+        if (f.kind === 'video') blob = await fsVideoThumbBlob(f);
+        else if ((f.ext || '').toLowerCase() === 'pdf') blob = fsPdfThumbBlob(f);
+        if (blob && blob.size > 64) {
+          await uploadFSThumb(f, blob);
+          applyFSThumb(f);
+        }
+      } catch (e) { /* placeholder stays */ }
+      await new Promise((r) => setTimeout(r, 120));
+    }
+    fsThumbBusy = false;
+  }
+
+  /* ---------------- Folder options sheet (⋮ menu) ---------------- */
+  let FM_MENU = null;
+
+  function openFolderMenu(path) {
+    const d = FS.data;
+    if (!d) return;
+    let info = null;
+    if (path === d.path) {
+      info = { name: d.name, rel: d.rel, backup_enabled: d.backup_enabled, delete_after: d.delete_after };
+    } else if (d.folders) {
+      for (const f of d.folders) {
+        if (f.path === path) {
+          info = { name: f.name, rel: f.rel, backup_enabled: f.backup_enabled, delete_after: f.delete_after };
+          break;
+        }
+      }
+    }
+    if (!info) return;
+    FM_MENU = { path: path, backup: !!info.backup_enabled, del: !!info.delete_after };
+    $('fmTitle').textContent = info.name || 'ফোল্ডার';
+    $('fmPath').textContent = info.rel || d.root || path;
+    $('fmBackup').checked = FM_MENU.backup;
+    $('fmDelete').checked = FM_MENU.del;
+    $('fmWarn').classList.toggle('hidden', !FM_MENU.del);
+    $('folderMenu').classList.remove('hidden');
+  }
+
+  function closeFolderMenu() {
+    const m = $('folderMenu');
+    if (m) m.classList.add('hidden');
+    FM_MENU = null;
+  }
+
+  function applyFolderMenuResult(res) {
+    const d = FS.data;
+    if (!d || !FM_MENU) return;
+    const apply = (obj, src) => {
+      if (res.backup_enabled !== undefined) obj.backup_enabled = !!res.backup_enabled;
+      if (res.delete_after !== undefined) obj.delete_after = !!res.delete_after;
+      if (src) return;
+    };
+    if (FM_MENU.path === d.path) apply(d);
+    else if (d.folders) for (const f of d.folders) if (f.path === FM_MENU.path) apply(f);
+    if (res.backup_enabled !== undefined) FM_MENU.backup = !!res.backup_enabled;
+    if (res.delete_after !== undefined) FM_MENU.del = !!res.delete_after;
+  }
+
+  async function saveFolderOption(patch) {
+    if (!FM_MENU) return;
+    const path = FM_MENU.path;
+    try {
+      const res = await api('/api/fs/folder-options', Object.assign({ path: path }, patch));
+      applyFolderMenuResult(res);
+      $('fmBackup').checked = !!(FM_MENU && FM_MENU.backup);
+      $('fmDelete').checked = !!(FM_MENU && FM_MENU.del);
+      $('fmWarn').classList.toggle('hidden', !(FM_MENU && FM_MENU.del));
+      renderFS();
+      toast(res.message || 'সংরক্ষিত হয়েছে');
+      if (res.status) render(res.status);
+      G.stale = true;
+      FS.stale = true;
+    } catch (e) {
+      if (FM_MENU) {
+        $('fmBackup').checked = !!FM_MENU.backup;
+        $('fmDelete').checked = !!FM_MENU.del;
+        $('fmWarn').classList.toggle('hidden', !FM_MENU.del);
+      }
+      toast(e.message || 'সংরক্ষণ ব্যর্থ হয়েছে', true);
+    }
+  }
+
+  $('fsRefreshBtn').addEventListener('click', () => {
+    FS.stale = false;
+    loadFS(FS.path, true);
+    loadFsOverview(true);
+  });
+  $('fsSearch').addEventListener('input', () => {
+    FS.q = $('fsSearch').value.trim();
+    clearTimeout(fsSearchTimer);
+    fsSearchTimer = setTimeout(() => loadFS(FS.path, true), 280);
+  });
+  $('fsSort').addEventListener('change', () => { FS.sort = $('fsSort').value; loadFS(FS.path, true); });
+  $('fsOrder').addEventListener('change', () => { FS.order = $('fsOrder').value; loadFS(FS.path, true); });
+  $('fsUpBtn').addEventListener('click', () => {
+    const p = $('fsUpBtn').dataset.fsUp;
+    if (p) loadFS(p, true);
+  });
+  const fsMenuBtn = $('fsMenuBtn');
+  if (fsMenuBtn) fsMenuBtn.addEventListener('click', () => { if (FS.data) openFolderMenu(FS.data.path); });
+  $('fsCrumbs').addEventListener('click', (ev) => {
+    const b = ev.target.closest('[data-fs-open]');
+    if (b) loadFS(b.getAttribute('data-fs-open'), true);
+  });
+  $('fsBody').addEventListener('click', (ev) => {
+    const open = ev.target.closest('[data-fs-open]');
+    if (open) { loadFS(open.getAttribute('data-fs-open'), true); return; }
+    const menu = ev.target.closest('[data-fs-menu]');
+    if (menu) { openFolderMenu(menu.getAttribute('data-fs-menu')); return; }
+    const file = ev.target.closest('[data-fs-file]');
+    if (file) { openFSViewer(file.getAttribute('data-fs-file')); return; }
+  });
+  $('fmClose').addEventListener('click', closeFolderMenu);
+  document.querySelectorAll('[data-fm-close]').forEach((el) => el.addEventListener('click', closeFolderMenu));
+  $('fmOpen').addEventListener('click', () => {
+    if (FM_MENU) {
+      const p = FM_MENU.path;
+      closeFolderMenu();
+      loadFS(p, true);
+    }
+  });
+  $('fmBackup').addEventListener('change', async () => {
+    await saveFolderOption({ backup_enabled: $('fmBackup').checked });
+  });
+  $('fmDelete').addEventListener('change', async () => {
+    const want = $('fmDelete').checked;
+    if (want && !confirm('নিশ্চিত? ব্যাকআপের পর এই ফোল্ডারের ফাইল ফোন থেকে স্থায়ীভাবে মুছে যাবে। Telegram ভল্টে কপি থেকে যাবে।')) {
+      $('fmDelete').checked = false;
+      return;
+    }
+    await saveFolderOption({ delete_after: want });
+  });
+  $('fmBackupNow').addEventListener('click', async () => {
+    closeFolderMenu();
+    try {
+      const res = await api('/api/backup/now', {});
+      toast(res.message || 'ব্যাকআপ শুরু হচ্ছে…');
+      await refresh();
+    } catch (e) { toast(e.message, true); }
+  });
+
+  function openFSViewer(id) {
+    const it = FS_ITEMS[id];
+    if (!it) return;
+    const list = [];
+    let idx = -1;
+    for (const fid of FS.fileOrder) {
+      const n = FS_ITEMS[fid];
+      if (!n) continue;
+      if (fid === id) idx = list.length;
+      list.push(n);
+    }
+    if (idx < 0) { list.length = 0; list.push(it); idx = 0; }
+    viewerList = list;
+    viewerIndex = idx;
+    showViewer();
+  }
+
+  /* ---------------- Viewer (true full-screen, swipe & zoom) ---------------- */
   let viewerList = [];
   let viewerIndex = -1;
   let viewerInHistory = false;
+  let viewerZoom = 1, viewerTx = 0, viewerTy = 0;
+  let viewerSlideClass = '';
+  let viewerDrag = null;
+  let viewerPinch = null;
+  const viewerPointers = new Map();
+  let viewerLastTap = 0;
+
+  function isNativeOpenAvailable() {
+    return !!(IS_ANDROID && NATIVE && typeof NATIVE.openFile === 'function');
+  }
 
   function openViewerById(id, list) {
-    const src = list && list.length ? list : G.items;
+    const src = (list && list.length) ? list : G.items;
     let idx = -1;
-    for (let i = 0; i < src.length; i++) if (src[i].id === id) { idx = i; break; }
-    if (idx < 0) {
-      for (const k in ITEMS) { if (k === id) { viewerList = [ITEMS[k]]; idx = 0; break; } }
-    } else {
-      viewerList = src;
+    for (let i = 0; i < src.length; i++) {
+      if (src[i] && src[i].id === id) { idx = i; break; }
     }
-    if (idx < 0) return;
-    viewerIndex = idx;
+    if (idx >= 0) {
+      viewerList = src;
+      viewerIndex = idx;
+    } else if (ITEMS[id]) {
+      viewerList = [ITEMS[id]];
+      viewerIndex = 0;
+    } else if (FS_ITEMS[id]) {
+      viewerList = [FS_ITEMS[id]];
+      viewerIndex = 0;
+    } else return;
+    showViewer();
+  }
+
+  function showViewer() {
     if (!viewerInHistory) {
       try { history.pushState({ mtViewer: 1 }, ''); viewerInHistory = true; } catch (e) {}
     }
     $('viewer').classList.remove('hidden');
+    $('viewer').classList.remove('chrome-hidden');
     document.body.style.overflow = 'hidden';
+    $('viewerMeta').classList.remove('open');
+    viewerSlideClass = '';
     renderViewer();
   }
 
@@ -1566,9 +2371,19 @@
     const v = $('viewer');
     if (v && !v.classList.contains('hidden')) {
       v.classList.add('hidden');
-      $('viewerBody').innerHTML = '';
+      v.classList.remove('chrome-hidden');
+      const body = $('viewerBody');
+      body.innerHTML = '';
+      body.style.transform = '';
+      body.style.opacity = '';
+      body.className = 'v-slide';
+      $('viewerMeta').classList.remove('open');
+      $('viewerMeta').innerHTML = '';
       document.body.style.overflow = '';
       viewerIndex = -1;
+      viewerList = [];
+      viewerZoom = 1; viewerTx = 0; viewerTy = 0;
+      viewerPointers.clear(); viewerDrag = null; viewerPinch = null;
     }
     if (!fromPop && viewerInHistory) {
       viewerInHistory = false;
@@ -1585,87 +2400,311 @@
   function viewerMetaHTML(it) {
     const d = epochToDate(it.taken_at);
     const up = isoToDate(it.uploaded_at);
-    let source = it.has_local ? 'হ্যাঁ — ডিভাইসে আছে' : (it.remote ? 'না — শুধু Telegram ভল্টে আছে (দরকারে ডাউনলোড হবে)' : 'না — ডিভাইস থেকে মুছে গেছে, Telegram থেকে আনা হবে');
-    let extra = '';
-    if (it.device) extra += '<div class="meta-row"><b>ডিভাইস প্রোফাইল</b><span>' + esc(it.device) + '</span></div>';
-    extra += '<div class="meta-row"><b>রিমোট পাথ</b><span>' + esc(it.remote_path || '—') + '</span></div>';
-    if (it.path) extra += '<div class="meta-row"><b>ডিভাইস পাথ</b><span>' + esc(it.path) + '</span></div>';
-    return '<details><summary>বিস্তারিত তথ্য</summary>' +
-      '<div class="meta-row"><b>সাইজ</b><span>' + esc(fmtBytes(it.size)) + (it.width ? ' • ' + esc(it.width + '×' + it.height) : '') + '</span></div>' +
-      '<div class="meta-row"><b>তোলা/পরিবর্তন</b><span>' + esc(fullDate(d)) + '</span></div>' +
-      '<div class="meta-row"><b>আপলোড</b><span>' + esc(fullDate(up)) + ' (' + esc(relTime(it.uploaded_at)) + ')</span></div>' +
-      extra +
-      '<div class="meta-row"><b>ধরন</b><span>' + esc(it.mime || it.kind) + '</span></div>' +
-      '<div class="meta-row"><b>ডিভাইসে আছে?</b><span>' + esc(source) + '</span></div>' +
-      '<div class="meta-row"><b>Telegram Msg</b><span>#' + esc(String(it.msg_id || '—')) + '</span></div>' +
-      '</details>';
+    const local = !!it.has_local;
+    let source = local ? 'হ্যাঁ — ডিভাইসে আছে' : (it.remote ? 'না — শুধু Telegram ভল্টে আছে (দরকারে ডাউনলোড হবে)' : 'না — ডিভাইস থেকে মুছে গেছে, Telegram থেকে আনা হবে');
+    const row = (k, v) => '<div class="meta-row"><b>' + k + '</b><span>' + v + '</span></div>';
+    let rows = '';
+    rows += row('সাইজ', esc(fmtBytes(it.size)) + (it.width ? ' • ' + esc(it.width + '×' + it.height) : ''));
+    rows += row('তোলা/পরিবর্তন', esc(fullDate(d)));
+    rows += row('আপলোড', esc(fullDate(up)) + ' (' + esc(relTime(it.uploaded_at)) + ')');
+    if (it.device) rows += row('ডিভাইস প্রোফাইল', esc(it.device));
+    rows += row('রিমোট পাথ', esc(it.remote_path || '—'));
+    if (it.path) rows += row('ডিভাইস পাথ', esc(it.path));
+    rows += row('ধরন', esc(it.mime || it.kind));
+    rows += row('ডিভাইসে আছে?', esc(source));
+    if (it._fs) rows += row('ব্যাকআপ অবস্থা', it.backed_up ? '✅ ব্যাকআপ হয়েছে' : (it.too_large ? '⚠️ সাইজ সীমার চেয়ে বড়' : '⏳ এখনো ব্যাকআপ হয়নি'));
+    rows += row('Telegram Msg', '#' + esc(String(it.msg_id || '—')));
+    return '<div class="v-meta-head"><b>বিস্তারিত তথ্য</b><button class="v-icon" id="viewerMetaClose" type="button" aria-label="তথ্য বন্ধ করুন" style="width:34px;height:34px;flex-basis:34px">✕</button></div>' + rows;
+  }
+
+  function viewerMediaHTML(it) {
+    const ext = (it.ext || '').toLowerCase();
+    const mURL = mediaURL(it, false);
+    let showOpen = false;
+    let html = '';
+    if (it.kind === 'image') {
+      html = '<div class="v-zoom" id="vZoom"><div class="v-loading" id="vLoading"><span class="spinner"></span><span>' +
+        (it.has_local ? 'ছবি লোড হচ্ছে…' : 'Telegram থেকে আনা হচ্ছে…') + '</span></div>' +
+        '<img class="v-img" id="vImg" alt="' + esc(it.name) + '" draggable="false" src="' + esc(mURL) + '"></div>';
+    } else if (it.kind === 'video') {
+      html = '<video class="v-video" id="vVideo" controls autoplay playsinline preload="metadata" src="' + esc(mURL) + '"></video>';
+    } else if (it.kind === 'audio') {
+      const art = it.has_thumb
+        ? '<div class="v-audio-art"><img alt="" src="' + esc(thumbURL(it, false)) + '" onerror="this.parentNode.textContent=\'🎵\'"></div>'
+        : '<div class="v-audio-art">🎵</div>';
+      html = '<div class="v-audio-wrap">' + art + '<div class="v-audio-name">' + esc(it.name) + '</div>' +
+        '<audio controls autoplay preload="metadata" src="' + esc(mURL) + '"></audio></div>';
+    } else if (ext === 'pdf') {
+      if (IS_ANDROID) {
+        html = '<div class="v-doc"><div class="doc-ico">📕</div><b>' + esc(it.name) + '</b><span>PDF ডকুমেন্ট — “খুলুন” চাপলে ডিফল্ট PDF অ্যাপে খুলবে, অথবা ডাউনলোড করুন।</span></div>';
+        showOpen = !!it.has_local && isNativeOpenAvailable();
+      } else {
+        html = '<iframe class="v-pdf-frame" src="' + esc(mURL) + '#view=FitH" title="PDF"></iframe>';
+      }
+    } else if (it.kind === 'doc' && /^(txt|md|log|csv|json)$/.test(ext) && !IS_ANDROID) {
+      html = '<iframe class="v-text-frame" src="' + esc(mURL) + '" title="' + esc(it.name) + '"></iframe>';
+    } else {
+      html = '<div class="v-doc"><div class="doc-ico">' + esc(docEmoji(it)) + '</div><b>' + esc(it.name) + '</b><span>' +
+        esc(extLabelOf(it)) + ' ফাইল • ' + esc(fmtBytes(it.size)) +
+        (IS_ANDROID && it.has_local ? ' — “খুলুন” চাপলে উপযুক্ত অ্যাপে খুলবে।' : ' — ডাউনলোড করে দেখুন।') + '</span></div>';
+      showOpen = IS_ANDROID && !!it.has_local && isNativeOpenAvailable();
+    }
+    return { html: html, showOpen: showOpen };
   }
 
   function renderViewer() {
     const it = viewerList[viewerIndex];
     if (!it) { closeViewer(); return; }
-    $('viewerTitle').textContent = it.name;
+    viewerZoom = 1; viewerTx = 0; viewerTy = 0;
+    viewerDrag = null; viewerPinch = null; viewerPointers.clear();
+    $('viewer').classList.remove('chrome-hidden');
+    $('viewerTitle').textContent = it.name || 'ফাইল';
     $('viewerSub').textContent = (it.device ? '📱 ' + it.device + ' • ' : '') + extLabelOf(it) + ' • ' + fmtBytes(it.size);
+    $('viewerCounter').textContent = (viewerIndex + 1) + ' / ' + viewerList.length;
+    const res = viewerMediaHTML(it);
+    const stage = $('viewerStage');
     const body = $('viewerBody');
-    const ext = (it.ext || '').toLowerCase();
-    const mURL = mediaURL(it, false);
-    const dURL = mediaURL(it, true);
-    let showOpen = false;
-    let html = '';
-
-    if (it.kind === 'image') {
-      html = '<div class="viewer-media-wrap"><div class="viewer-wait">' + (it.has_local ? 'লোড হচ্ছে…' : 'Telegram থেকে আনা হচ্ছে…') + '</div>' +
-        '<img class="viewer-img" alt="' + esc(it.name) + '" src="' + esc(mURL) + '" onload="this.previousElementSibling.remove()" onerror="this.previousElementSibling.textContent=\'ফাইলটি লোড করা যায়নি\'"></div>';
-    } else if (it.kind === 'video') {
-      html = '<video class="viewer-video" controls autoplay playsinline preload="metadata" src="' + esc(mURL) + '"></video>';
-    } else if (it.kind === 'audio') {
-      html = '<div class="viewer-audio"><div class="art">🎵</div><audio controls autoplay preload="metadata" src="' + esc(mURL) + '"></audio></div>';
-    } else if (ext === 'pdf') {
-      if (IS_ANDROID) {
-        html = '<div class="viewer-doc"><div class="doc-ico">📕</div><b>' + esc(it.name) + '</b><span>PDF ডকুমেন্ট — “খুলুন” চাপলে ডিফল্ট PDF অ্যাপে খুলবে, অথবা ডাউনলোড করুন।</span></div>';
-        showOpen = !!it.has_local;
-      } else {
-        html = '<iframe class="pdf-frame" src="' + esc(mURL) + '#view=FitH" title="PDF"></iframe>';
-      }
-    } else if (it.kind === 'doc' && /^(txt|md|log|csv|json)$/.test(ext) && !IS_ANDROID) {
-      html = '<iframe class="pdf-frame" style="background:#0b1426" src="' + esc(mURL) + '" title="' + esc(it.name) + '"></iframe>';
-    } else {
-      html = '<div class="viewer-doc"><div class="doc-ico">' + esc(docEmoji(it)) + '</div><b>' + esc(it.name) + '</b><span>' + esc(extLabelOf(it)) + ' ফাইল • ' + esc(fmtBytes(it.size)) + (IS_ANDROID ? ' — “খুলুন” চাপলে উপযুক্ত অ্যাপে খুলবে।' : ' — ডাউনলোড করে দেখুন।') + '</span></div>';
-      showOpen = IS_ANDROID && !!it.has_local;
+    stage.classList.remove('zoomed');
+    body.className = 'v-slide' + (viewerSlideClass ? ' ' + viewerSlideClass : '');
+    body.style.transform = '';
+    body.style.opacity = '';
+    body.innerHTML = res.html;
+    if (viewerSlideClass) {
+      const cls = viewerSlideClass;
+      viewerSlideClass = '';
+      setTimeout(() => { if (body.classList.contains(cls)) body.classList.remove(cls); }, 240);
     }
-    body.innerHTML = html;
-
+    const img = $('vImg');
+    if (img) {
+      const loading = $('vLoading');
+      img.addEventListener('load', () => { if (loading && loading.parentNode) loading.remove(); });
+      img.addEventListener('error', () => {
+        if (loading) loading.innerHTML = '<span>⚠️ ফাইলটি লোড করা যায়নি</span>';
+        img.style.display = 'none';
+      });
+    }
     const dl = $('viewerDownload');
-    dl.href = dURL;
-    dl.setAttribute('download', it.name);
-
+    dl.href = mediaURL(it, true);
+    dl.setAttribute('download', it.name || 'file');
     const openBtn = $('viewerOpen');
-    openBtn.classList.toggle('hidden', !showOpen);
+    openBtn.classList.toggle('hidden', !res.showOpen);
     openBtn.onclick = () => {
-      if (!showOpen) return;
+      const cur = viewerList[viewerIndex];
+      if (!cur) return;
       let ok = false;
-      try { ok = NATIVE.openFile(it.path, it.name, it.mime || 'application/octet-stream'); } catch (e) { ok = false; }
+      try { ok = NATIVE.openFile(cur.path, cur.name, cur.mime || 'application/octet-stream'); } catch (e) { ok = false; }
       if (!ok) toast('ফাইলটি খোলা যায়নি — ফাইলটি ডিভাইসে আছে কিনা দেখুন', true);
     };
-
+    $('viewerMeta').classList.remove('open');
     $('viewerMeta').innerHTML = viewerMetaHTML(it);
-
+    const mc = $('viewerMetaClose');
+    if (mc) mc.onclick = () => $('viewerMeta').classList.remove('open');
     const prev = $('viewerPrev'), next = $('viewerNext');
     prev.disabled = viewerIndex <= 0;
     next.disabled = viewerIndex >= viewerList.length - 1;
     prev.style.visibility = viewerList.length > 1 ? 'visible' : 'hidden';
     next.style.visibility = viewerList.length > 1 ? 'visible' : 'hidden';
+    [-1, 1].forEach((d) => {
+      const nb = viewerList[viewerIndex + d];
+      if (nb && nb.kind === 'image' && (nb.has_local || !nb.remote) && !nb._preloaded) {
+        nb._preloaded = true;
+        const im = new Image();
+        im.src = mediaURL(nb, false);
+      }
+    });
   }
 
-  $('viewerClose').addEventListener('click', closeViewer);
-  $('viewer').addEventListener('click', (ev) => { if (ev.target === $('viewer')) closeViewer(); });
-  $('viewerPrev').addEventListener('click', () => { if (viewerIndex > 0) { viewerIndex--; renderViewer(); } });
-  $('viewerNext').addEventListener('click', () => { if (viewerIndex < viewerList.length - 1) { viewerIndex++; renderViewer(); } });
+  function goViewer(dir) {
+    const ni = viewerIndex + dir;
+    if (ni < 0 || ni >= viewerList.length) return;
+    viewerIndex = ni;
+    viewerSlideClass = dir > 0 ? 'slide-in-left' : 'slide-in-right';
+    renderViewer();
+  }
+
+  function applyViewerZoom() {
+    const z = $('vZoom');
+    if (!z) return;
+    z.style.transform = 'translate(' + viewerTx.toFixed(1) + 'px,' + viewerTy.toFixed(1) + 'px) scale(' + viewerZoom.toFixed(3) + ')';
+    $('viewerStage').classList.toggle('zoomed', viewerZoom > 1.01);
+  }
+
+  function clampViewerPan() {
+    const z = $('vZoom');
+    if (!z) return;
+    const w = z.clientWidth || window.innerWidth, h = z.clientHeight || window.innerHeight;
+    const mx = Math.max(0, (w * (viewerZoom - 1)) / 2);
+    const my = Math.max(0, (h * (viewerZoom - 1)) / 2);
+    viewerTx = Math.max(-mx, Math.min(mx, viewerTx));
+    viewerTy = Math.max(-my, Math.min(my, viewerTy));
+  }
+
+  function resetViewerZoom() {
+    viewerZoom = 1; viewerTx = 0; viewerTy = 0;
+    const z = $('vZoom');
+    if (z) {
+      z.style.transition = 'transform .18s ease';
+      z.style.transform = '';
+      setTimeout(() => { if (z) z.style.transition = ''; }, 200);
+    }
+    $('viewerStage').classList.remove('zoomed');
+  }
+
+  function toggleViewerZoomAt(clientX, clientY) {
+    const z = $('vZoom');
+    if (!z) return;
+    if (viewerZoom > 1.01) {
+      resetViewerZoom();
+      return;
+    }
+    const r = z.getBoundingClientRect();
+    const cx = clientX - (r.left + r.width / 2), cy = clientY - (r.top + r.height / 2);
+    viewerZoom = 2.5;
+    viewerTx = -cx * (viewerZoom - 1);
+    viewerTy = -cy * (viewerZoom - 1);
+    clampViewerPan();
+    applyViewerZoom();
+  }
+
+  const stageEl = $('viewerStage');
+  stageEl.addEventListener('pointerdown', (ev) => {
+    if (ev.target.closest('button, a, input')) return;
+    const it = viewerList[viewerIndex];
+    if (!it) return;
+    if (ev.target.closest('video') || ev.target.closest('audio')) return;
+    if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+    viewerPointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+    try { stageEl.setPointerCapture(ev.pointerId); } catch (e) {}
+    if (viewerPointers.size === 2 && it.kind === 'image') {
+      const pts = Array.from(viewerPointers.values());
+      viewerPinch = { dist: Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) || 1, zoom: viewerZoom };
+      viewerDrag = null;
+      return;
+    }
+    if (viewerPointers.size === 1) {
+      viewerDrag = {
+        mode: (it.kind === 'image' && viewerZoom > 1.01) ? 'pan' : 'swipe',
+        x: ev.clientX, y: ev.clientY, t: Date.now(),
+        sx: viewerTx, sy: viewerTy, moved: 0, dx: 0, dy: 0, ptr: ev.pointerId
+      };
+    }
+  });
+
+  stageEl.addEventListener('pointermove', (ev) => {
+    if (!viewerPointers.has(ev.pointerId)) return;
+    const p = viewerPointers.get(ev.pointerId);
+    p.x = ev.clientX; p.y = ev.clientY;
+    const it = viewerList[viewerIndex];
+    if (!it) return;
+    if (viewerPinch && viewerPointers.size >= 2) {
+      const pts = Array.from(viewerPointers.values());
+      const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) || 1;
+      viewerZoom = Math.max(1, Math.min(5, viewerPinch.zoom * (dist / viewerPinch.dist)));
+      if (viewerZoom <= 1.01) { viewerTx = 0; viewerTy = 0; } else { clampViewerPan(); }
+      applyViewerZoom();
+      return;
+    }
+    if (!viewerDrag || viewerDrag.ptr !== ev.pointerId) return;
+    const dx = ev.clientX - viewerDrag.x, dy = ev.clientY - viewerDrag.y;
+    viewerDrag.dx = dx; viewerDrag.dy = dy;
+    viewerDrag.moved = Math.max(viewerDrag.moved, Math.hypot(dx, dy));
+    if (viewerDrag.mode === 'pan') {
+      viewerTx = viewerDrag.sx + dx;
+      viewerTy = viewerDrag.sy + dy;
+      clampViewerPan();
+      applyViewerZoom();
+      return;
+    }
+    const body = $('viewerBody');
+    body.classList.add('dragging');
+    if (Math.abs(dx) >= Math.abs(dy)) {
+      body.style.transform = 'translateX(' + dx + 'px)';
+      body.style.opacity = String(Math.max(0.45, 1 - Math.abs(dx) / 520));
+    } else if (dy > 0) {
+      body.style.transform = 'translateY(' + dy + 'px)';
+      body.style.opacity = String(Math.max(0.4, 1 - dy / 420));
+    }
+  });
+
+  function endViewerPointer(ev) {
+    if (!viewerPointers.has(ev.pointerId)) return;
+    viewerPointers.delete(ev.pointerId);
+    try { stageEl.releasePointerCapture(ev.pointerId); } catch (e) {}
+    if (viewerPinch) {
+      viewerPinch = null;
+      viewerDrag = null;
+      if (viewerZoom <= 1.02) resetViewerZoom();
+      return;
+    }
+    const drag = viewerDrag;
+    if (!drag || drag.ptr !== ev.pointerId) return;
+    viewerDrag = null;
+    const body = $('viewerBody');
+    const it = viewerList[viewerIndex];
+    if (drag.mode === 'pan') {
+      if (viewerZoom <= 1.02) resetViewerZoom();
+      return;
+    }
+    body.classList.remove('dragging');
+    body.style.transform = '';
+    body.style.opacity = '';
+    if (drag.moved < 12) {
+      if (it && it.kind === 'image') {
+        const now = Date.now();
+        if (now - viewerLastTap < 300) {
+          viewerLastTap = 0;
+          toggleViewerZoomAt(ev.clientX, ev.clientY);
+          return;
+        }
+        viewerLastTap = now;
+      } else if (ev.type !== 'pointercancel') {
+        $('viewer').classList.toggle('chrome-hidden');
+      }
+      return;
+    }
+    if (ev.type === 'pointercancel') return;
+    const dx = drag.dx, dy = drag.dy;
+    const dt = Math.max(1, Date.now() - drag.t);
+    if (Math.abs(dx) > Math.abs(dy)) {
+      const v = Math.abs(dx) / dt;
+      if (dx < -64 || (dx < -24 && v > 0.45)) goViewer(1);
+      else if (dx > 64 || (dx > 24 && v > 0.45)) goViewer(-1);
+    } else if (dy > 110 && Math.abs(dy) > Math.abs(dx) * 1.2) {
+      closeViewer();
+    }
+  }
+  stageEl.addEventListener('pointerup', endViewerPointer);
+  stageEl.addEventListener('pointercancel', endViewerPointer);
+
+  $('viewerClose').addEventListener('click', () => closeViewer());
+  $('viewerPrev').addEventListener('click', () => goViewer(-1));
+  $('viewerNext').addEventListener('click', () => goViewer(1));
+  $('viewerInfoBtn').addEventListener('click', () => {
+    const m = $('viewerMeta');
+    if (m.innerHTML) m.classList.toggle('open');
+  });
+  $('viewerFullBtn').addEventListener('click', () => {
+    try {
+      if (document.fullscreenElement) document.exitFullscreen();
+      else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
+    } catch (e) {}
+  });
   document.addEventListener('keydown', (ev) => {
-    if ($('viewer').classList.contains('hidden')) return;
-    if (ev.key === 'Escape') closeViewer();
-    else if (ev.key === 'ArrowLeft' && viewerIndex > 0) { viewerIndex--; renderViewer(); }
-    else if (ev.key === 'ArrowRight' && viewerIndex < viewerList.length - 1) { viewerIndex++; renderViewer(); }
+    if ($('viewer').classList.contains('hidden')) {
+      if (ev.key === 'Escape' && !$('folderMenu').classList.contains('hidden')) closeFolderMenu();
+      return;
+    }
+    if (ev.key === 'Escape') {
+      if ($('viewerMeta').classList.contains('open')) $('viewerMeta').classList.remove('open');
+      else closeViewer();
+      return;
+    }
+    const it = viewerList[viewerIndex];
+    if (ev.key === 'ArrowLeft' && viewerIndex > 0) goViewer(-1);
+    else if (ev.key === 'ArrowRight' && viewerIndex < viewerList.length - 1) goViewer(1);
+    else if (ev.key === 'i' || ev.key === 'I') $('viewerInfoBtn').click();
+    else if (ev.key === 'f' || ev.key === 'F') $('viewerFullBtn').click();
+    else if (ev.key === '0' && it && it.kind === 'image') resetViewerZoom();
   });
 
   $('galleryList').addEventListener('click', (ev) => {
@@ -1677,11 +2716,7 @@
   $('recentStrip').addEventListener('click', (ev) => {
     const btn = ev.target.closest('[data-recent]');
     if (!btn) return;
-    const id = btn.getAttribute('data-recent');
-    openViewerById(id, null);
-    if (viewerIndex >= 0 && viewerList[viewerIndex] && viewerList[viewerIndex].id !== id) {
-      viewerList = [ITEMS[id]]; viewerIndex = 0; renderViewer();
-    }
+    openViewerById(btn.getAttribute('data-recent'), null);
   });
 
   /* ---------------- Gallery controls ---------------- */
@@ -1799,7 +2834,7 @@
         $('passwordInput').value = '';
         setTimeout(() => { try { $('passwordInput').focus(); } catch (e) {} }, 80);
       } else if (res.step === 'done') {
-        toast('লগইন সফল — ব্যাকআপ শুরু হচ্ছে!');
+        toast('লগইন সফল হয়েছে! স্বয়ংক্রিয় ব্যাকআপ চালু করতে সেটিংসে যান বা “এখনই ব্যাকআপ” চাপুন।');
         $('codeInput').value = '';
       }
       await refresh();
@@ -1819,7 +2854,7 @@
     try {
       const res = await api('/api/auth/password', { password: pwd });
       if (res.step === 'done') {
-        toast('লগইন সফল — ব্যাকআপ শুরু হচ্ছে!');
+        toast('লগইন সফল হয়েছে! স্বয়ংক্রিয় ব্যাকআপ চালু করতে সেটিংসে যান বা “এখনই ব্যাকআপ” চাপুন।');
         $('passwordInput').value = '';
       }
       await refresh();
@@ -1923,6 +2958,12 @@
       settingsDirty = false;
       G.loaded = false; G.stale = true; G.items = []; G.counts = {}; G.devices = []; G.device = '';
       ITEMS_CLEAR();
+      FS.loaded = false; FS.stale = true; FS.data = null; FS.path = ''; FS.q = ''; FS.root = '';
+      FS_ITEMS_CLEAR();
+      $('fsBody').innerHTML = '';
+      $('ovFill').style.width = '0%';
+      $('ovText').textContent = 'লগইন করুন';
+      $('ovPct').textContent = '—';
       viewerList = []; viewerIndex = -1;
       closeViewer();
       showTab('home');
@@ -1938,7 +2979,7 @@
     if (!val) { toast('ফোল্ডারের পথ লিখুন', true); return false; }
     if ((S.folders || []).indexOf(val) >= 0) { toast('এই ফোল্ডারটি আগেই যোগ করা আছে', true); return false; }
     const res = await api('/api/folders', { folders: (S.folders || []).concat([val]) });
-    toast('ফোল্ডার যোগ হয়েছে — ব্যাকআপ শুরু হচ্ছে');
+    toast('ফোল্ডার যোগ হয়েছে');
     if (res.status) render(res.status);
     await refresh();
     return true;
@@ -2023,7 +3064,7 @@
   let timer = null;
   try {
     const h = (location.hash || '').replace('#', '');
-    if (['home', 'gallery', 'folders', 'settings'].indexOf(h) >= 0) activeTab = h;
+    if (TABS.indexOf(h) >= 0) activeTab = h;
   } catch (e) {}
   refresh().then(() => {
     if (activeTab !== 'home' && S && S.authorized) showTab(activeTab);

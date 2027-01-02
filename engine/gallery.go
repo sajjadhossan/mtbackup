@@ -82,6 +82,16 @@ func (m *Manager) localExists(path string) bool {
 	return ok
 }
 
+// removeLocalStatCache drops one cached existence check after a file is
+// deleted locally (delete-after-backup).
+func (m *Manager) removeLocalStatCache(path string) {
+	m.statMu.Lock()
+	if m.statCache != nil {
+		delete(m.statCache, path)
+	}
+	m.statMu.Unlock()
+}
+
 // startEnrich kicks off a one-time background pass that fills gallery metadata
 // (kind, MIME, EXIF taken date) for files backed up by older versions.
 func (m *Manager) startEnrich() {

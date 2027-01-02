@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io/fs"
 	"mime"
@@ -59,6 +60,23 @@ func shouldSkipDir(cfg *Config, root, path string) bool {
 	rel, err := filepath.Rel(root, path)
 	if err != nil {
 		rel = name
+	}
+	cleanPath := filepath.Clean(path)
+	for _, raw := range cfg.SkipFolders {
+		raw = strings.TrimSpace(raw)
+		if raw == "" {
+			continue
+		}
+		if filepath.IsAbs(raw) {
+			if pathWithin(filepath.Clean(raw), cleanPath) {
+				return true
+			}
+		} else {
+			relSkip := strings.ToLower(filepath.ToSlash(filepath.Clean(raw)))
+			if relLower := strings.ToLower(filepath.ToSlash(rel)); relLower == relSkip || strings.HasPrefix(relLower, relSkip+"/") {
+				return true
+			}
+		}
 	}
 	relLower := strings.ToLower(filepath.ToSlash(rel))
 	for _, ex := range cfg.Exclude {
@@ -124,10 +142,7 @@ type scanItem struct {
 func (m *Manager) cfgSnapshot() *Config {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
-	cp := *m.cfg
-	cp.Folders = append([]string(nil), m.cfg.Folders...)
-	cp.Exclude = append([]string(nil), m.cfg.Exclude...)
-	return &cp
+	return m.cfg.clone()
 }
 
 // collectPending walks all configured folders and returns files that are new
@@ -138,6 +153,9 @@ func (m *Manager) collectPending(ctx context.Context, cfg *Config) (items []scan
 	for _, folder := range cfg.Folders {
 		folder = filepath.Clean(folder)
 		if folder == "" || folder == "." {
+			continue
+		}
+		if !cfg.folderBackupEnabled(folder) {
 			continue
 		}
 		info, err := os.Stat(folder)
@@ -192,6 +210,28 @@ func (m *Manager) collectPending(ctx context.Context, cfg *Config) (items []scan
 	}
 	sort.Slice(items, func(i, j int) bool { return items[i].Path < items[j].Path })
 	return items, skippedLarge, scanErrors
+}
+
+// removeAfterBackup enforces delete-after-backup safely: the file is removed
+// only when its folder is configured for deletion, it is a regular file (never
+// a symlink), and its size/mtime are still exactly what was uploaded. A file
+// that changed while uploading is never deleted. It returns (false, nil) when
+// deletion is not configured for the file.
+func removeAfterBackup(cfg *Config, item scanItem) (bool, error) {
+	if !cfg.folderDeleteAfter(item.Path) {
+		return false, nil
+	}
+	cur, err := os.Lstat(item.Path)
+	if err != nil {
+		return false, err
+	}
+	if !cur.Mode().IsRegular() || cur.Size() != item.Size || cur.ModTime().Unix() != item.MTime {
+		return false, errors.New("আপলোডের সময় ফাইল পরিবর্তিত হয়েছে — মুছে ফেলা হয়নি")
+	}
+	if err := os.Remove(item.Path); err != nil {
+		return false, err
+	}
+	return true, nil
 }
 
 type uploadProgress struct{ m *Manager }
@@ -515,6 +555,21 @@ func (m *Manager) runCycle(ctx context.Context, client *telegram.Client, api *tg
 			}
 		}
 
+		// Optional delete-after-backup: only after the record is saved and the
+		// thumbnail has been generated, and only when the local file still has
+		// the exact size/mtime that was uploaded (never delete a file that
+		// changed while it was being uploaded). The backup record is kept so
+		// the gallery can still fetch the file from Telegram.
+		if cfg.folderDeleteAfter(item.Path) {
+			deleted, derr := removeAfterBackup(cfg, item)
+			if deleted {
+				m.removeLocalStatCache(item.Path)
+				m.logf("🗑️ ব্যাকআপের পর স্থানীয় ফাইল মুছে ফেলা হয়েছে: %s", item.Remote)
+			} else if derr != nil && !errors.Is(derr, os.ErrNotExist) {
+				m.logf("⚠️ ব্যাকআপের পর ফাইল মুছতে ব্যর্থ: %s (%v)", item.Remote, derr)
+			}
+		}
+
 		if uploaded%10 == 0 {
 			m.persistState()
 		}
@@ -528,6 +583,7 @@ func (m *Manager) runCycle(ctx context.Context, client *telegram.Client, api *tg
 	m.cycleFailed = failed
 	m.mu.Unlock()
 	m.persistState()
+	m.fsInvalidate()
 
 	if uploaded > 0 && cfg.Manifest && ctx.Err() == nil {
 		mctx, mcancel := context.WithTimeout(ctx, 150*time.Second)
